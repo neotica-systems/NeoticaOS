@@ -35,6 +35,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -53,17 +54,28 @@ class MainActivity : AppCompatActivity() {
         private const val REQ_POST_NOTIFICATIONS = 2001
     }
 
+    private lateinit var rootLayout: LinearLayout
     private lateinit var topBar: LinearLayout
     private lateinit var statusText: TextView
     private lateinit var emulatorFrame: FrameLayout
     private lateinit var emulatorView: EmulatorView
     private lateinit var dpadDock: FrameLayout
     private lateinit var dpadOverlay: LinearLayout
+    private lateinit var bottomContainer: LinearLayout
     private lateinit var primaryNavBar: LinearLayout
     private lateinit var secondaryNavBar: LinearLayout
     private lateinit var keysButton: Button
     private val primaryButtons = mutableListOf<Button>()
     private val heldDpadKeys = mutableSetOf<Int>()
+    private var sysLeft = 0
+    private var sysTop = 0
+    private var sysRight = 0
+    private var sysBottom = 0
+    private var cutoutLeft = 0
+    private var cutoutTop = 0
+    private var cutoutRight = 0
+    private var cutoutBottom = 0
+    private var imeBottom = 0
     private var isFullscreen = false
     private var isDpadVisible = false
     private var vncClient: VncClient? = null
@@ -83,11 +95,17 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyPortraitLock(QemudServer.isPortraitLocked(this))
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#121417"))
         }
+        rootLayout = root
 
         // Top toolbar
         topBar = LinearLayout(this).apply {
@@ -186,7 +204,7 @@ class MainActivity : AppCompatActivity() {
         // Bottom controls container:
         // Row 1 (right under the emulator screen): Back, Home, Menu, Recent
         // Row 2 (below Row 1): Search, Keys (long-press for Keyboard / D-Pad), Shot, Fullscreen
-        val bottomContainer = LinearLayout(this).apply {
+        bottomContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#1A1E24"))
         }
@@ -234,6 +252,24 @@ class MainActivity : AppCompatActivity() {
         root.addView(bottomContainer)
 
         setContentView(root)
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { _, insets ->
+            val sys = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            sysLeft = sys.left
+            sysTop = sys.top
+            sysRight = sys.right
+            sysBottom = sys.bottom
+            cutoutLeft = cutout.left
+            cutoutTop = cutout.top
+            cutoutRight = cutout.right
+            cutoutBottom = cutout.bottom
+            imeBottom = ime.bottom
+            applyInsetsPadding()
+            insets
+        }
         applyOrientationChrome(resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
         if (GuestProfile.flavorName == "sooner") {
             setDpadVisible(true)
@@ -371,9 +407,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleSoftKeyboard() {
-        emulatorView.requestFocus()
-        val imm = getSystemService(InputMethodManager::class.java)
-        imm?.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0)
+        val imeVisible = imeBottom > 0 ||
+            ViewCompat.getRootWindowInsets(rootLayout)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        if (imeVisible) {
+            hideSoftKeyboard()
+        } else {
+            showSoftKeyboard()
+        }
     }
 
     private fun showSoftKeyboard() {
@@ -532,9 +572,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun applyInsetsPadding() {
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val topPadL = dp(if (landscape) 8 else 10)
+        val topPadR = dp(8)
+        val topPadV = dp(if (landscape) 4 else 8)
+        if (isFullscreen) {
+            topBar.setPadding(topPadL, topPadV, topPadR, topPadV)
+            emulatorFrame.setPadding(cutoutLeft, cutoutTop, cutoutRight, 0)
+            dpadDock.setPadding(cutoutLeft, 0, cutoutRight, 0)
+            bottomContainer.setPadding(cutoutLeft, 0, cutoutRight, maxOf(cutoutBottom, imeBottom))
+        } else {
+            topBar.setPadding(topPadL + sysLeft, topPadV + sysTop, topPadR + sysRight, topPadV)
+            emulatorFrame.setPadding(sysLeft, 0, sysRight, 0)
+            dpadDock.setPadding(sysLeft, 0, sysRight, 0)
+            bottomContainer.setPadding(sysLeft, 0, sysRight, maxOf(sysBottom, imeBottom))
+        }
+    }
+
     private fun applyOrientationChrome(landscape: Boolean) {
         if (landscape) {
-            topBar.setPadding(dp(8), dp(4), dp(8), dp(4))
             primaryNavBar.setPadding(dp(6), dp(4), dp(6), dp(4))
             secondaryNavBar.setPadding(dp(8), dp(2), dp(8), dp(6))
             primaryButtons.forEach { btn ->
@@ -543,7 +600,6 @@ class MainActivity : AppCompatActivity() {
                 btn.setPadding(dp(4), dp(6), dp(4), dp(6))
             }
         } else {
-            topBar.setPadding(dp(10), dp(8), dp(8), dp(8))
             primaryNavBar.setPadding(dp(8), dp(8), dp(8), dp(6))
             secondaryNavBar.setPadding(12, 4, 12, 16)
             primaryButtons.forEach { btn ->
@@ -552,6 +608,7 @@ class MainActivity : AppCompatActivity() {
                 btn.setPadding(dp(4), dp(14), dp(4), dp(14))
             }
         }
+        applyInsetsPadding()
         val dockSoonerPortrait = GuestProfile.flavorName == "sooner" && !landscape
         emulatorView.wrapAspectHeight = dockSoonerPortrait
         emulatorView.alignTop = dockSoonerPortrait
@@ -648,11 +705,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
         applySystemBars(enabled)
+        applyInsetsPadding()
+        ViewCompat.requestApplyInsets(rootLayout)
     }
 
     private fun applySystemBars(hide: Boolean) {
         val attrs = window.attributes
-        attrs.layoutInDisplayCutoutMode = if (hide) {
+        attrs.layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else if (hide) {
             WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         } else {
             WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
@@ -660,6 +721,8 @@ class MainActivity : AppCompatActivity() {
         window.attributes = attrs
 
         val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
         if (hide) {
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

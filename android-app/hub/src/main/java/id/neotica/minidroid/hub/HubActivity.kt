@@ -21,6 +21,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import kotlin.concurrent.thread
 
 class HubActivity : AppCompatActivity() {
@@ -48,6 +51,11 @@ class HubActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -115,6 +123,24 @@ class HubActivity : AppCompatActivity() {
         root.addView(scroll, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
 
         setContentView(root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            topBar.setPadding(
+                dp(16) + bars.left,
+                dp(14) + bars.top,
+                dp(12) + bars.right,
+                dp(14)
+            )
+            listContainer.setPadding(
+                dp(12) + bars.left,
+                dp(10),
+                dp(12) + bars.right,
+                dp(24) + bars.bottom
+            )
+            insets
+        }
         refreshAll(fetchRemote = true)
     }
 

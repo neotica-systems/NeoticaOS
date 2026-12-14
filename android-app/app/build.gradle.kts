@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -10,9 +12,9 @@ android {
     defaultConfig {
         applicationId = "id.neotica.minidroid"
         minSdk = 28
-        targetSdk = 34
-        versionCode = 25
-        versionName = "0.2.15"
+        targetSdk = 36
+        versionCode = providers.gradleProperty("MINIDROID_VERSION_CODE").get().toInt()
+        versionName = providers.gradleProperty("MINIDROID_VERSION_NAME").get()
         manifestPlaceholders["screenOrientation"] = "unspecified"
         buildConfigField("int", "GUEST_LCD_DENSITY", "160")
         buildConfigField("boolean", "GUEST_IS_CIRCULAR", "false")
@@ -310,8 +312,10 @@ android {
         }
         release {
             isMinifyEnabled = false
-            if (hasPersistentKeystore) {
-                signingConfig = signingConfigs.getByName("persistent")
+            signingConfig = if (hasPersistentKeystore) {
+                signingConfigs.getByName("persistent")
+            } else {
+                signingConfigs.getByName("debug")
             }
         }
     }
@@ -319,10 +323,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
     }
 
     packaging {
@@ -338,8 +338,15 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.documentfile:documentfile:1.0.1")
+    testImplementation("junit:junit:4.13.2")
 }

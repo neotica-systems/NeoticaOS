@@ -31,11 +31,11 @@ python3 -m pip install --user --break-system-packages 'meson>=1.5.0'
 ./scripts/build-android-qemu.sh
 ```
 
-This downloads QEMU 11.1.3 (if not already present), applies the Goldfish board and Android NDK patches, and outputs `build-android/out/arm64-v8a/libqemu.so`.
+This downloads QEMU 11.1.3 (if not already present), applies the Goldfish board and Android NDK patches, links with 16 KB ELF page alignment (`-Wl,-z,max-page-size=16384`), and outputs `build-android/out/arm64-v8a/libqemu.so`.
 
 ---
 
-## 2. Build a Flavor APK
+## 2. Build a Flavor APK (Debug or Release)
 
 ```bash
 ./scripts/build-apk.sh sooner      # Android M3 (Sooner) -> id.neotica.minidroid.sooner
@@ -52,7 +52,19 @@ This downloads QEMU 11.1.3 (if not already present), applies the Goldfish board 
 ./scripts/build-apk.sh hub         # MiniDroid Hub launcher -> id.neotica.minidroid.hub
 ```
 
+Pass `release` as an optional second argument to build a non-debuggable Release APK (signed with `MINIDROID_KEYSTORE_PATH` if configured, or the local debug keystore otherwise):
+
+```bash
+./scripts/build-apk.sh donut release
+./scripts/build-apk.sh hub release
+```
+
 `scripts/build-apk.sh` automatically invokes `scripts/prepare-rom.sh <flavor>` if that flavor's ROM images aren't packed yet (downloading Google's official SDK image + latest `neotica/HoloMarket` release APK and injecting HoloMarket into `system.img`).
+
+Run the JUnit unit test suite for both `:app` and `:hub`:
+```bash
+gradle -p android-app :app:testDonutDebugUnitTest :hub:testDebugUnitTest
+```
 
 Install on an `arm64-v8a` Android 9+ phone:
 ```bash
@@ -78,19 +90,22 @@ cd .. && ./scripts/run-mac.sh
 
 ---
 
-## 4. Adding a New Guest Flavor (e.g. `gingerbread`)
+## 4. Adding a New Guest Flavor & Bumping Versions
 
-1. Add a flavor block in `android-app/app/build.gradle.kts` under `productFlavors` with a unique `applicationIdSuffix` (e.g. `".gingerbread"`) and `GUEST_PORT_OFFSET` (e.g. `30`).
-2. Add the flavor's SDK zip URL and default Home screen index in `scripts/prepare-rom.sh`.
-3. Add the flavor name to `strategy.matrix.flavor` in `.github/workflows/ci.yml` and `.github/workflows/release.yml`.
-4. Build with `./scripts/build-apk.sh <flavor>`.
+- Both `:app` and `:hub` share a single version definition in `android-app/gradle.properties` (`MINIDROID_VERSION_CODE` and `MINIDROID_VERSION_NAME`).
+- To add a new flavor:
+  1. Add a flavor block in `android-app/app/build.gradle.kts` under `productFlavors` with a unique `applicationIdSuffix` and `GUEST_PORT_OFFSET` (spaced by at least `10`).
+  2. Register the flavor in `android-app/hub/src/main/java/id/neotica/minidroid/hub/MiniDroidCatalog.kt` and `android-app/hub/src/main/AndroidManifest.xml` (`<queries>`).
+  3. Add the flavor's SDK zip URL and default Home screen index in `scripts/prepare-rom.sh`.
+  4. Add the flavor name to `strategy.matrix.flavor` in `.github/workflows/ci.yml` and `.github/workflows/release.yml`.
+  5. Build with `./scripts/build-apk.sh <flavor>`.
 
 ---
 
 ## 5. GitHub Actions CI/CD & Persistent Release Signing
 
-- **`.github/workflows/ci.yml`** runs on pushes/PRs to `main` and builds every flavor APK as a workflow artifact (caching `libqemu.so` across runs).
-- **`.github/workflows/release.yml`** runs on pushing any tag matching `v*` and automatically publishes all flavor APKs + `SHA256SUMS.txt` to GitHub Releases.
+- **`.github/workflows/ci.yml`** runs on pushes/PRs to `main`, executes the JUnit unit test suite, and builds every flavor + Hub APK as workflow artifacts (caching `libqemu.so` across runs).
+- **`.github/workflows/release.yml`** runs on pushing any tag matching `v*`, runs the unit tests, builds signed **Release** APKs for all 11 flavors + MiniDroid Hub, and publishes them with `SHA256SUMS.txt` to GitHub Releases.
 
 To keep the APK signing certificate identical across CI runs (so updates install cleanly over previous versions without *"App not installed"*), generate a keystore once:
 ```bash

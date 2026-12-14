@@ -190,7 +190,7 @@ EOF
             --disable-bsd-user \
             --disable-linux-user \
             --extra-cflags="-O2 -I$PREFIX/include" \
-            --extra-ldflags="-L$PREFIX/lib -l:libandroid-setjmp.a -lintl -llog"
+            --extra-ldflags="-L$PREFIX/lib -l:libandroid-setjmp.a -lintl -llog -Wl,-z,max-page-size=16384"
     )
 fi
 
@@ -204,3 +204,5 @@ echo "=== Built Android arm64-v8a binary ==="
 ls -lh "$DIST/libqemu.so"
 echo "=== Dynamic library dependencies (must be Android system libs only!) ==="
 "$READELF" -d "$DIST/libqemu.so" | grep NEEDED
+echo "=== ELF PT_LOAD alignment (must be >= 0x4000 for 16 KB page-size devices) ==="
+"$READELF" -l "$DIST/libqemu.so" | grep LOAD
