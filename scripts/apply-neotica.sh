@@ -17,6 +17,7 @@ AOSP_DIR="${2:?Usage: apply-neotica.sh <target> <aosp_dir>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET_DIR="$ROOT/targets/$TARGET"
 PATCHES_DIR="$TARGET_DIR/patches"
+OVERLAY_SRC="$TARGET_DIR/overlay"
 VENDOR_SRC="$TARGET_DIR/vendor/neotica"
 
 if [ ! -f "$TARGET_DIR/target.env" ]; then
@@ -52,6 +53,11 @@ if [ -d "$PATCHES_DIR" ]; then
     done < <(find "$PATCHES_DIR" -type f -name '*.patch' | sort)
 else
     echo "  [info] No patches directory for $TARGET"
+fi
+
+if [ -d "$OVERLAY_SRC" ]; then
+    echo "=== Installing binary asset overlay ($TARGET) ==="
+    cp -R "$OVERLAY_SRC"/. "$AOSP_DIR/"
 fi
 
 if [ -d "$VENDOR_SRC" ]; then

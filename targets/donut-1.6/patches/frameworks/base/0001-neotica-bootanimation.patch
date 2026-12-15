@@ -1,0 +1,203 @@
+diff --git a/cmds/bootanimation/BootAnimation.cpp b/cmds/bootanimation/BootAnimation.cpp
+index 2fb3f79..93fe10f 100644
+--- a/cmds/bootanimation/BootAnimation.cpp
++++ b/cmds/bootanimation/BootAnimation.cpp
+@@ -20,6 +20,7 @@
+ #include <sys/types.h>
+ #include <math.h>
+ #include <fcntl.h>
++#include <string.h>
+ #include <utils/misc.h>
+ 
+ #include <utils/IPCThreadState.h>
+@@ -53,6 +54,13 @@ namespace android {
+ BootAnimation::BootAnimation() : Thread(false)
+ {    
+     mSession = new SurfaceComposerClient();
++    memset(mAndroid, 0, sizeof(mAndroid));
++    memset(&mEmblem, 0, sizeof(mEmblem));
++    memset(&mRingMask, 0, sizeof(mRingMask));
++    memset(&mRingShine, 0, sizeof(mRingShine));
++    memset(&mLoaderMask, 0, sizeof(mLoaderMask));
++    memset(&mLoaderShine, 0, sizeof(mLoaderShine));
++    memset(&mFooter, 0, sizeof(mFooter));
+ }
+ 
+ BootAnimation::~BootAnimation() {
+@@ -68,6 +76,9 @@ const sp<SurfaceComposerClient>& BootAnimation::session() const {
+ 
+ status_t BootAnimation::initTexture(Texture* texture, AssetManager& assets,
+         const char* name) {
++    texture->w = 0;
++    texture->h = 0;
++    texture->name = 0;
+     Asset* asset = assets.open(name, Asset::ACCESS_BUFFER);
+     if (!asset)
+         return NO_INIT;
+@@ -121,6 +132,27 @@ status_t BootAnimation::initTexture(Texture* texture, AssetManager& assets,
+     return NO_ERROR;
+ }
+ 
++void BootAnimation::drawMaskedShine(const Texture& mask, const Texture& shine,
++        GLint x, GLint y, float phase) {
++    if (!mask.name || !shine.name)
++        return;
++
++    const GLint offset = (GLint)((1.0f - phase) * shine.w);
++    const GLint sx = x - offset;
++
++    glScissor(x, y, mask.w, mask.h);
++    glEnable(GL_SCISSOR_TEST);
++
++    glDisable(GL_BLEND);
++    glBindTexture(GL_TEXTURE_2D, shine.name);
++    glDrawTexiOES(sx,           y, 0, shine.w, shine.h);
++    glDrawTexiOES(sx + shine.w, y, 0, shine.w, shine.h);
++
++    glEnable(GL_BLEND);
++    glBindTexture(GL_TEXTURE_2D, mask.name);
++    glDrawTexiOES(x, y, 0, mask.w, mask.h);
++}
++
+ status_t BootAnimation::readyToRun() {
+     mAssets.addDefaultAssets();
+ 
+@@ -188,23 +220,28 @@ bool BootAnimation::threadLoop() {
+ bool BootAnimation::android() {
+     initTexture(&mAndroid[0], mAssets, "images/android-logo-mask.png");
+     initTexture(&mAndroid[1], mAssets, "images/android-logo-shine.png");
++    initTexture(&mEmblem, mAssets, "images/neotica-boot-emblem.png");
++    initTexture(&mRingMask, mAssets, "images/neotica-boot-ring-mask.png");
++    initTexture(&mRingShine, mAssets, "images/neotica-boot-ring-shine.png");
++    initTexture(&mLoaderMask, mAssets, "images/neotica-boot-loader-mask.png");
++    initTexture(&mLoaderShine, mAssets, "images/neotica-boot-loader-shine.png");
++    initTexture(&mFooter, mAssets, "images/neotica-boot-footer.png");
+ 
+     // clear screen
+     glDisable(GL_DITHER);
+     glDisable(GL_SCISSOR_TEST);
++    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+     glClear(GL_COLOR_BUFFER_BIT);
+     eglSwapBuffers(mDisplay, mSurface);
+ 
+-    const GLint xc = (mWidth  - mAndroid[0].w) / 2;
+-    const GLint yc = (mHeight - mAndroid[0].h) / 2;
+-    const Rect updateRect(xc, yc, xc + mAndroid[0].w, yc + mAndroid[0].h);
+-
+-    // draw and update only what we need
+-    mNativeWindowSurface->setSwapRectangle(updateRect.left,
+-            updateRect.top, updateRect.width(), updateRect.height());
+-
+-    glScissor(updateRect.left, mHeight - updateRect.bottom, updateRect.width(),
+-            updateRect.height());
++    const GLint emblemX = (mWidth - mEmblem.w) / 2;
++    const GLint emblemBaseY = (mHeight / 2) + 26;
++    const GLint wordmarkX = (mWidth - mAndroid[0].w) / 2;
++    const GLint wordmarkY = (mHeight / 2) - 48;
++    const GLint loaderX = (mWidth - mLoaderMask.w) / 2;
++    const GLint loaderY = (mHeight / 2) - 76;
++    const GLint footerX = (mWidth - mFooter.w) / 2;
++    const GLint footerY = 24;
+ 
+     // Blend state
+     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+@@ -213,36 +250,58 @@ bool BootAnimation::android() {
+     const nsecs_t startTime = systemTime();
+     do {
+         nsecs_t now = systemTime();
+-        double time = now - startTime;
+-        float t = 4.0f * float(time / us2ns(16667)) / mAndroid[1].w;
+-        GLint offset = (1 - (t - floorf(t))) * mAndroid[1].w;
+-        GLint x = xc - offset;
++        double elapsedSec = double(now - startTime) / 1000000000.0;
++
++        float ringPhase = (float)fmod(elapsedSec / 2.6, 1.0);
++        float wordmarkPhase = (float)fmod(elapsedSec / 2.2, 1.0);
++        float loaderPhase = (float)fmod(elapsedSec / 1.3, 1.0);
++        GLint bob = (GLint)floorf(2.0f * sinf((float)(elapsedSec * 2.2)) + 0.5f);
++        GLint emblemY = emblemBaseY + bob;
+ 
+         glDisable(GL_SCISSOR_TEST);
+         glClear(GL_COLOR_BUFFER_BIT);
+ 
+-        glEnable(GL_SCISSOR_TEST);
+-        glDisable(GL_BLEND);
+-        glBindTexture(GL_TEXTURE_2D, mAndroid[1].name);
+-        glDrawTexiOES(x,                 yc, 0, mAndroid[1].w, mAndroid[1].h);
+-        glDrawTexiOES(x + mAndroid[1].w, yc, 0, mAndroid[1].w, mAndroid[1].h);
+-
+-        glEnable(GL_BLEND);
+-        glBindTexture(GL_TEXTURE_2D, mAndroid[0].name);
+-        glDrawTexiOES(xc, yc, 0, mAndroid[0].w, mAndroid[0].h);
++        // 1. NeoticaOS emblem with orbiting shimmer ring and gentle float
++        drawMaskedShine(mRingMask, mRingShine, emblemX, emblemY, ringPhase);
++        if (mEmblem.name) {
++            glDisable(GL_SCISSOR_TEST);
++            glEnable(GL_BLEND);
++            glBindTexture(GL_TEXTURE_2D, mEmblem.name);
++            glDrawTexiOES(emblemX, emblemY, 0, mEmblem.w, mEmblem.h);
++        }
++
++        // 2. NeoticaOS wordmark with sweeping periwinkle-white shine
++        drawMaskedShine(mAndroid[0], mAndroid[1], wordmarkX, wordmarkY, wordmarkPhase);
++
++        // 3. Looping 5-pill wave loader
++        drawMaskedShine(mLoaderMask, mLoaderShine, loaderX, loaderY, loaderPhase);
++
++        // 4. Neotica Systems footer
++        if (mFooter.name) {
++            glDisable(GL_SCISSOR_TEST);
++            glEnable(GL_BLEND);
++            glBindTexture(GL_TEXTURE_2D, mFooter.name);
++            glDrawTexiOES(footerX, footerY, 0, mFooter.w, mFooter.h);
++        }
+ 
+         EGLBoolean res = eglSwapBuffers(mDisplay, mSurface);
+         if (res == EGL_FALSE)
+             break;
+ 
+-        // 12fps: don't animate too fast to preserve CPU
+-        const nsecs_t sleepTime = 83333 - ns2us(systemTime() - now);
++        // ~15fps: smooth looping animation while preserving boot CPU headroom
++        const nsecs_t sleepTime = 66667 - ns2us(systemTime() - now);
+         if (sleepTime > 0)
+             usleep(sleepTime); 
+     } while (!exitPending());
+ 
+-    glDeleteTextures(1, &mAndroid[0].name);
+-    glDeleteTextures(1, &mAndroid[1].name);
++    if (mAndroid[0].name) glDeleteTextures(1, &mAndroid[0].name);
++    if (mAndroid[1].name) glDeleteTextures(1, &mAndroid[1].name);
++    if (mEmblem.name) glDeleteTextures(1, &mEmblem.name);
++    if (mRingMask.name) glDeleteTextures(1, &mRingMask.name);
++    if (mRingShine.name) glDeleteTextures(1, &mRingShine.name);
++    if (mLoaderMask.name) glDeleteTextures(1, &mLoaderMask.name);
++    if (mLoaderShine.name) glDeleteTextures(1, &mLoaderShine.name);
++    if (mFooter.name) glDeleteTextures(1, &mFooter.name);
+     return false;
+ }
+ 
+diff --git a/cmds/bootanimation/BootAnimation.h b/cmds/bootanimation/BootAnimation.h
+index 42e9eed..7e7f4e9 100644
+--- a/cmds/bootanimation/BootAnimation.h
++++ b/cmds/bootanimation/BootAnimation.h
+@@ -58,11 +58,19 @@ private:
+     };
+ 
+     status_t initTexture(Texture* texture, AssetManager& asset, const char* name);
++    void drawMaskedShine(const Texture& mask, const Texture& shine,
++            GLint x, GLint y, float phase);
+     bool android();
+ 
+     sp<SurfaceComposerClient>       mSession;
+     AssetManager mAssets;
+     Texture     mAndroid[2];
++    Texture     mEmblem;
++    Texture     mRingMask;
++    Texture     mRingShine;
++    Texture     mLoaderMask;
++    Texture     mLoaderShine;
++    Texture     mFooter;
+     int         mWidth;
+     int         mHeight;
+     EGLDisplay  mDisplay;

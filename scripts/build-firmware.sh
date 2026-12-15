@@ -90,6 +90,7 @@ python3 "$ROOT/scripts/sync-aosp.py" "$AOSP_DIR" \
     --jobs "$SYNC_JOBS"
 
 "$ROOT/scripts/apply-neotica.sh" "$TARGET_ID" "$AOSP_DIR"
+"$ROOT/scripts/fetch-prebuilt-apps.sh" "$TARGET_ID" "$AOSP_DIR"
 
 HOST_UID="$(id -u)"
 HOST_GID="$(id -g)"

@@ -47,7 +47,7 @@ jobs:
         run: |
           bash -n scripts/*.sh
           bash -n targets/*/target.env
-          python3 -m py_compile scripts/sync-aosp.py
+          python3 -m py_compile scripts/*.py
           for script in scripts/*.sh scripts/*.py; do
             test -x "$script" || { echo "Missing executable bit on $script" >&2; exit 1; }
           done
