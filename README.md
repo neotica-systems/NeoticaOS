@@ -1,8 +1,23 @@
-# NeoticaOS
+<div align="center">
+  <p>
+    <img src="assets/branding/neoticaos-emblem.png" alt="NeoticaOS Emblem" width="88" />
+  </p>
+  <p>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/branding/neoticaos-wordmark.png" />
+      <source media="(prefers-color-scheme: light)" srcset="assets/branding/neoticaos-wordmark-light.png" />
+      <img src="assets/branding/neoticaos-wordmark-light.png" alt="NeoticaOS" height="36" />
+    </picture>
+  </p>
+  <p>
+    <strong>Custom AOSP firmware built from source for the Neotica Retro Ecosystem</strong><br />
+    Developed by <img src="assets/branding/neotica-systems-emblem.png" alt="Neotica Systems" width="16" align="absmiddle" /> <strong>Neotica Systems</strong> — the operating system, firmware, and low-level R&amp;D division of <img src="assets/branding/neotica-logo.png" alt="Neotica" width="16" align="absmiddle" /> <strong>Neotica</strong>.
+  </p>
+</div>
 
-Custom **AOSP firmware** built from open-source upstream trees for the **Neotica Retro Ecosystem** and consumed as versioned GitHub Release artifacts by **MiniDroid**.
+---
 
-Upstream AOSP source trees are **not** committed to this repository; instead, they are shallow-synced on demand at build time (~48s for AOSP 1.6), patched reproducibly, and compiled inside a 100% open-source Docker toolchain.
+Upstream AOSP source trees are **not** committed to this repository; instead, they are shallow-synced on demand at build time (~48s for AOSP 1.6), patched reproducibly, and compiled inside a 100% open-source Docker toolchain. Versioned GitHub Release firmware bundles are consumed directly by **MiniDroid**.
 
 ---
 
@@ -49,6 +64,8 @@ neotica-systems/NeoticaOS/
 ├── .github/workflows/
 │   ├── ci.yml                              # Path-filtered CI validation & firmware build
 │   └── release.yml                         # Publishes firmware tar.gz + build.prop + SHA256SUMS.txt
+├── assets/
+│   └── branding/                           # Neotica, Neotica Systems, and NeoticaOS brand assets
 ├── toolchains/
 │   └── aosp-legacy-ubuntu1404/
 │       └── Dockerfile                      # Ubuntu 14.04 + GCC 4.4 + OpenJDK 6 + Make 3.81
@@ -127,3 +144,14 @@ gzip -6 -c "$WORK_DIR/userdata.img" > "$ASSETS/userdata.img.z"
 
 - **[`.github/workflows/ci.yml`](.github/workflows/ci.yml):** Runs script/target validation and path-filtered firmware builds on pushes and pull requests to `main`, or on demand via `workflow_dispatch`.
 - **[`.github/workflows/release.yml`](.github/workflows/release.yml):** Builds and publishes GitHub Releases when pushing `v*` or `donut-v*` tags, or manually via `workflow_dispatch` with `publish_release: true`.
+
+---
+
+## Brand Identity
+
+| Asset | Preview | Identity & Usage |
+| --- | :---: | --- |
+| [`neotica-logo.png`](assets/branding/neotica-logo.png) | <img src="assets/branding/neotica-logo.png" alt="Neotica Logo" width="40" /> | **Neotica** — Parent company primary emblem |
+| [`neotica-systems-emblem.png`](assets/branding/neotica-systems-emblem.png) | <img src="assets/branding/neotica-systems-emblem.png" alt="Neotica Systems Emblem" width="40" /> | **Neotica Systems** — OS, firmware, and low-level R&D division |
+| [`neoticaos-emblem.png`](assets/branding/neoticaos-emblem.png) | <img src="assets/branding/neoticaos-emblem.png" alt="NeoticaOS Emblem" width="40" /> | **NeoticaOS** — Custom AOSP firmware emblem |
+| [`neoticaos-wordmark.png`](assets/branding/neoticaos-wordmark.png) / [`neoticaos-wordmark-light.png`](assets/branding/neoticaos-wordmark-light.png) | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/branding/neoticaos-wordmark.png" /><source media="(prefers-color-scheme: light)" srcset="assets/branding/neoticaos-wordmark-light.png" /><img src="assets/branding/neoticaos-wordmark-light.png" alt="NeoticaOS Wordmark" height="22" /></picture> | **NeoticaOS Wordmark** — Dark-background original and light-background variant |
