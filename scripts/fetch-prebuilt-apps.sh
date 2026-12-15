@@ -105,3 +105,10 @@ fetch_prebuilt_apk \
     "${NEOVERSE_APK_URL:-}" \
     "${NEOVERSE_APK_SHA256:-}" \
     "${NEOVERSE_APK_PATH:-}"
+
+fetch_prebuilt_apk \
+    "NeoticaSetup" \
+    "${NEOTICASETUP_VERSION:-}" \
+    "${NEOTICASETUP_APK_URL:-}" \
+    "${NEOTICASETUP_APK_SHA256:-}" \
+    "${NEOTICASETUP_APK_PATH:-}"
