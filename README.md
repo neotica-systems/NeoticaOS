@@ -46,6 +46,11 @@ flowchart LR
 - **Vendor Product Overlay (`targets/donut-1.6/vendor/neotica/`):**
   - Inherits from `$(SRC_TARGET_DIR)/product/sdk.mk` (provides `vold.conf` for `/sdcard` on `goldfish_mmc.0` and `SdkSetup` for first-boot provisioning).
   - Sets `ro.product.brand=Neotica`, `ro.product.manufacturer=Neotica`, `ro.product.model=Neotica MiniDroid 1.6`, `ro.neotica.os=NeoticaOS`, `ro.neotica.version`, and `ro.neotica.ecosystem`.
+  - Pre-installs **[HoloMarket](https://github.com/neotica/HoloMarket)** (`/system/app/HoloMarket.apk`) and **[Neoverse](https://github.com/neotica/Neoverse)** (`/system/app/Neoverse.apk`) at build time with SHA-256 verification via `scripts/fetch-prebuilt-apps.sh`.
+- **Default Homescreen (`targets/donut-1.6/patches/packages/apps/Launcher/`):**
+  - Pins **HoloMarket** on the bottom row of the default homescreen directly next to **Browser** (`Phone | Contacts | Browser | HoloMarket`).
+- **Custom NeoticaOS Boot Animation (`targets/donut-1.6/patches/frameworks/base/`, `targets/donut-1.6/overlay/`):**
+  - Renders the **NeoticaOS** emblem inside a continuously orbiting shimmer frame, the **NeoticaOS** wordmark with a sweeping periwinkle-white glow, a looping 5-pill wave loader, and a subtle **Neotica Systems** footer using native OpenGL ES 1.0 (`glDrawTexiOES`) power-of-two textures.
 - **Settings → About phone (`targets/donut-1.6/patches/packages/apps/Settings/`):**
   - Adds **NeoticaOS version**, **Ecosystem**, and **Manufacturer** rows natively in Settings.
 - **Goldfish / QEMU 11 Compatibility (`targets/donut-1.6/patches/system/core/`):**
@@ -71,13 +76,16 @@ neotica-systems/NeoticaOS/
 │       └── Dockerfile                      # Ubuntu 14.04 + GCC 4.4 + OpenJDK 6 + Make 3.81
 ├── scripts/
 │   ├── sync-aosp.py                        # Parallel shallow AOSP manifest syncer (Python 3)
-│   ├── apply-neotica.sh                    # Idempotent git-apply patcher + vendor overlay installer
+│   ├── apply-neotica.sh                    # Idempotent git-apply patcher + overlay/vendor installer
+│   ├── fetch-prebuilt-apps.sh              # Fetches & SHA-256 verifies prebuilt apps (HoloMarket)
+│   ├── generate-boot-assets.py             # Generates power-of-two NeoticaOS boot animation PNGs
 │   ├── build-firmware.sh                   # End-to-end Docker AOSP firmware builder
 │   └── pack-firmware.sh                    # Validates YAFFS2/ext4 + ramdisk & builds release .tar.gz
 └── targets/
     └── donut-1.6/
-        ├── target.env                      # Target metadata (manifest tag, product, CPU, display)
+        ├── target.env                      # Target metadata (manifest tag, product, CPU, HoloMarket)
         ├── patches/                        # Git patches mapped 1:1 to AOSP repo paths
+        ├── overlay/                        # Binary asset overlays (boot animation textures)
         └── vendor/neotica/                 # AOSP vendor product overlay
 ```
 
