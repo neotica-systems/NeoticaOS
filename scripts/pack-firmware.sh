@@ -108,6 +108,14 @@ if [ -n "${HOLOMARKET_APK_URL:-}" ] || [ -n "${HOLOMARKET_APK_PATH:-}" ]; then
     echo "Verified pre-installed /system/app/HoloMarket.apk ($(wc -c < "$PRODUCT_OUT/system/app/HoloMarket.apk" | tr -d ' ') bytes)"
 fi
 
+if [ -n "${NEOVERSE_APK_URL:-}" ] || [ -n "${NEOVERSE_APK_PATH:-}" ]; then
+    if [ ! -f "$PRODUCT_OUT/system/app/Neoverse.apk" ]; then
+        echo "ERROR: Expected pre-installed Neoverse missing at $PRODUCT_OUT/system/app/Neoverse.apk" >&2
+        exit 1
+    fi
+    echo "Verified pre-installed /system/app/Neoverse.apk ($(wc -c < "$PRODUCT_OUT/system/app/Neoverse.apk" | tr -d ' ') bytes)"
+fi
+
 echo "=== Packaging standalone NeoticaOS ${TARGET_ANDROID_VERSION} (${TARGET_CODENAME}) firmware bundle (${VERSION}) ==="
 mkdir -p "$DIST_DIR"
 STAGE="$(mktemp -d)"

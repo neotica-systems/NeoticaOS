@@ -39,4 +39,5 @@ PRODUCT_PROPERTY_OVERRIDES += \
 
 # Pre-installed Neotica ecosystem apps (staged by scripts/fetch-prebuilt-apps.sh)
 PRODUCT_COPY_FILES += \
-    vendor/neotica/prebuilt/HoloMarket.apk:system/app/HoloMarket.apk
+    vendor/neotica/prebuilt/HoloMarket.apk:system/app/HoloMarket.apk \
+    vendor/neotica/prebuilt/Neoverse.apk:system/app/Neoverse.apk
