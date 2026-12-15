@@ -288,6 +288,29 @@ android {
                 "\"qemu=1 androidboot.hardware=goldfish androidboot.selinux=permissive console=ttyS0 android.checkjni=0 android.ndns=1 android.qemud=ttyS1 android.ril=ttyS1 qemu.gles=0\""
             )
         }
+
+        create("neoticaDonut") {
+            dimension = "guest"
+            applicationIdSuffix = ".neotica.donut"
+            manifestPlaceholders["appLabel"] = "NeoticaOS 1.6"
+            buildConfigField("String", "GUEST_APP_TITLE", "\"NeoticaOS 1.6\"")
+            buildConfigField("String", "GUEST_OS_NAME", "\"NeoticaOS 1.6\"")
+            buildConfigField("String", "GUEST_CODENAME", "\"Neotica Donut\"")
+            buildConfigField("String", "GUEST_EMOJI", "\"\u2728\"")
+            buildConfigField("String", "GUEST_ACCENT_COLOR", "\"#7C4DFF\"")
+            buildConfigField("int", "GUEST_API_LEVEL", "4")
+            buildConfigField("String", "GUEST_CPU", "\"arm926\"")
+            buildConfigField("int", "GUEST_RAM_MB", "128")
+            buildConfigField("int", "GUEST_WIDTH", "320")
+            buildConfigField("int", "GUEST_HEIGHT", "480")
+            buildConfigField("int", "GUEST_ROM_VERSION", "1")
+            buildConfigField("int", "GUEST_PORT_OFFSET", "110")
+            buildConfigField(
+                "String",
+                "GUEST_KERNEL_APPEND",
+                "\"qemu=1 console=ttyS0 android.checkjni=0 android.ndns=1 android.qemud=ttyS1 android.ril=ttyS1\""
+            )
+        }
     }
 
     val keystorePath = System.getenv("MINIDROID_KEYSTORE_PATH")

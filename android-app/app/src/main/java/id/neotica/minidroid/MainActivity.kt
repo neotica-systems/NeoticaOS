@@ -753,6 +753,7 @@ class MainActivity : AppCompatActivity() {
         val fileName = when (GuestProfile.flavorName) {
             "wear" -> "MiniWear_$stamp.png"
             "wear71" -> "MiniWear71_$stamp.png"
+            "neoticaDonut" -> "NeoticaOS_1.6_$stamp.png"
             else -> "MiniDroid_${GuestProfile.flavorName}_$stamp.png"
         }
 
