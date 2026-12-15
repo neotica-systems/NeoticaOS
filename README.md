@@ -1,60 +1,129 @@
-# MiniDroid
+# NeoticaOS
 
-Run classic 32-bit Android (**Sooner M3**, **Android 1.0**, **Cupcake 1.5**, **Donut 1.6**, **Eclair 2.1**, **Froyo 2.2**, **Gingerbread 2.3**, **Honeycomb 3.2**, **Ice Cream Sandwich 4.0**, **Android Wear 4.4W** as **MiniWear**, and **Wear OS 7.1** as **MiniWear 7.1**) natively on modern 64-bit Android phones (`arm64-v8a`, Android 9+) — including newer 64-bit-only chips that dropped 32-bit ARM support.
+Custom **AOSP firmware** built from open-source upstream trees for the **Neotica Retro Ecosystem** and consumed as versioned GitHub Release artifacts by **MiniDroid**.
 
-Powered by a custom **QEMU 11.1.3** Goldfish ARM engine packaged as a self-contained Android app.
+Upstream AOSP source trees are **not** committed to this repository; instead, they are shallow-synced on demand at build time (~48s for AOSP 1.6), patched reproducibly, and compiled inside a 100% open-source Docker toolchain.
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/sooner.png" alt="MiniDroid Sooner (Android M3, 2007)" width="180" /><br /><sub><b>Sooner (M3, 2007)</b></sub></td>
-    <td align="center"><img src="docs/screenshots/android10.png" alt="MiniDroid 1.0 (Base, 2008)" width="140" /><br /><sub><b>Android 1.0 (2008)</b></sub></td>
-    <td align="center"><img src="docs/home-unlocked.png" alt="MiniDroid 1.6 running on a modern phone" width="140" /><br /><sub><b>Donut 1.6 (On Phone)</b></sub></td>
-    <td align="center"><img src="docs/screenshots/wear44.png" alt="MiniWear (Android Wear 4.4W)" width="140" /><br /><sub><b>MiniWear 4.4W</b></sub></td>
-    <td align="center"><img src="docs/screenshots/wear71.png" alt="MiniWear 7.1 (Wear OS 7.1)" width="140" /><br /><sub><b>MiniWear 7.1</b></sub></td>
-  </tr>
-</table>
+---
 
-## Flavors
+## Ecosystem Architecture
 
-Each Android version builds as its own standalone APK with a separate package ID and port range, so you can install and run them side-by-side:
+```mermaid
+flowchart LR
+    AOSP["Upstream AOSP\nandroid.googlesource.com\n(android-1.6_r2, etc.)"] -->|"Shallow sync (~48s, 2.1 GB)"| NOS["neotica-systems/NeoticaOS\n(Docker + patches + vendor/neotica)"]
+    NOS -->|"GitHub Actions Release\n(tar.gz + SHA256SUMS)"| REL["GitHub Releases\nNeoticaOS-1.6-donut-firmware-vX.Y.Z.tar.gz"]
+    REL -->|"Fetched in seconds"| MD["MiniDroid\n(QEMU 11 Goldfish + Kotlin App)"]
+    MD -->|"Gradle Release APK (~1m)"| APK["NeoticaOS-1.6-arm64-v8a.apk\nid.neotica.minidroid.neotica.donut"]
+```
 
-| Flavor | Guest OS | Package ID | CPU / RAM | Display |
-| --- | --- | --- | --- | --- |
-| **MiniDroid Sooner** | Android M3 (`m3-rc37`, Dec 2007) | `id.neotica.minidroid.sooner` | ARMv5 / 128 MB | 320×240 (QVGA-L, D-Pad) |
-| **MiniDroid 1.0** | Android 1.0 (Base, API 1) | `id.neotica.minidroid.base` | ARMv5 / 128 MB | 320×480 |
-| **MiniDroid 1.5** | Android 1.5 (Cupcake, API 3) | `id.neotica.minidroid.cupcake` | ARMv5 / 128 MB | 320×480 |
-| **MiniDroid 1.6** | Android 1.6 (Donut, API 4) | `id.neotica.minidroid.donut` | ARMv5 / 128 MB | 320×480 |
-| **MiniDroid 2.1** | Android 2.1 (Eclair, API 7) | `id.neotica.minidroid.eclair` | ARMv5 / 256 MB | 320×480 |
-| **MiniDroid 2.2** | Android 2.2 (Froyo, API 8) | `id.neotica.minidroid.froyo` | ARMv5 / 256 MB | 320×480 |
-| **MiniDroid 2.3** | Android 2.3.3 (Gingerbread, API 10) | `id.neotica.minidroid.gingerbread` | ARMv5 / 256 MB | 320×480 |
-| **MiniDroid 3.2** | Android 3.2 (Honeycomb, API 13) | `id.neotica.minidroid.honeycomb` | ARMv5 / 512 MB | 1024×600 |
-| **MiniDroid 4.0** | Android 4.0.3 (ICS, API 15) | `id.neotica.minidroid.ics` | ARMv7 (`cortex-a8`) / 512 MB | 480×800 |
-| **MiniWear** | Android Wear 4.4W.2 (KitKat Wear, API 20) | `id.neotica.minidroid.wear` | ARMv7 (`cortex-a8`) / 512 MB | 320×320 (Round, 240 dpi) |
-| **MiniWear 7.1** | Wear OS 7.1 / Android Wear 2.0 (Nougat Wear, API 25) | `id.neotica.minidroid.wear71` | ARMv7 (`cortex-a8`) / 512 MB | 320×320 (Round, 240 dpi) |
+---
 
-> **MiniDroid Hub** (`id.neotica.minidroid.hub`) is a lightweight companion launcher that lists all 11 MiniDroid & MiniWear flavors, shows each installed flavor's version and update status against the latest release, highlights actively running VMs in real time, and launches any installed flavor in one tap.
+## Supported Targets
 
-## Features
+| Target | Status | AOSP Manifest Tag | Goldfish CPU / RAM | Display | Toolchain |
+| --- | --- | --- | --- | --- | --- |
+| `donut-1.6` | Verified | `android-1.6_r2_` (`android-1.6_r2`) | `arm926` / 128 MB | `320×480` | `toolchains/aosp-legacy-ubuntu1404` |
+| `froyo-2.2` | Planned | `android-2.2.3_r2.1` | `arm926` / 256 MB | `320×480` | `toolchains/aosp-legacy-ubuntu1404` |
+| `gingerbread-2.3` | Planned | `android-2.3.7_r1` | `arm926` / 256 MB | `320×480` | `toolchains/aosp-legacy-ubuntu1404` |
+| `ics-4.0` | Planned | `android-4.0.4_r2.1` | `cortex-a8` / 512 MB | `480×800` | `toolchains/aosp-legacy-ubuntu1404` |
 
-- **11 Side-by-Side Eras (2007–2017):** Run everything from pre-release Android M3 *Sooner* and Android 1.0 up through Honeycomb tablets, Ice Cream Sandwich, and round Android Wear / Wear OS watches simultaneously.
-- **MiniDroid Hub Launcher:** One home screen for your entire retro fleet with live **Running** indicators, per-flavor version checks, and direct release download links.
-- **Built-in [HoloMarket](https://github.com/neotica/HoloMarket):** Pre-installed in `/system/app` (Android 1.5–4.0) and pinned on the Home screen next to Browser.
-- **Full Hardware Emulation:** Live **3G internet** over your phone's Wi-Fi/Mobile Data, **44.1 kHz audio**, and **accelerometer/orientation sensors** (with an in-app rotation lock toggle).
-- **Expandable Storage:** `512 MB` internal `/data` storage + resizable **256 MB – 2 GB** virtual FAT32 `/sdcard` (`⋮` → *Storage / SD Card Size*).
-- **One-Tap APK Installer & Two-Way File Transfer:** Pick a shared folder on your phone, import & install `.apk` files directly into the guest OS, push/pull files live, or browse your shared folder from the guest Browser.
-- **Built-in Controls & Utilities:** Large classic **Back / Home / Menu / Recent** hardware keys, an **emulated D-Pad** (docked cleanly under Sooner's portrait display, or toggleable via long-press on `Keys`), **Fullscreen mode** (exit with system Back or edge-swipe gesture), one-tap **PNG Screenshots** (saved to `Pictures/MiniDroid/`), and a live **Logcat** viewer.
-- **Modern Android Support:** Targets Android 16 (`targetSdk 36`) with edge-to-edge display-cutout insets, 16 KB page-size aligned `libqemu.so` for Android 15/16 devices, and signed release APKs with SHA-256 checksums.
+### What's Customized in `donut-1.6`
+- **Vendor Product Overlay (`targets/donut-1.6/vendor/neotica/`):**
+  - Inherits from `$(SRC_TARGET_DIR)/product/sdk.mk` (provides `vold.conf` for `/sdcard` on `goldfish_mmc.0` and `SdkSetup` for first-boot provisioning).
+  - Sets `ro.product.brand=Neotica`, `ro.product.manufacturer=Neotica`, `ro.product.model=Neotica MiniDroid 1.6`, `ro.neotica.os=NeoticaOS`, `ro.neotica.version`, and `ro.neotica.ecosystem`.
+- **Settings → About phone (`targets/donut-1.6/patches/packages/apps/Settings/`):**
+  - Adds **NeoticaOS version**, **Ecosystem**, and **Manufacturer** rows natively in Settings.
+- **Goldfish / QEMU 11 Compatibility (`targets/donut-1.6/patches/system/core/`):**
+  - Sets `write /proc/cpu/alignment 2` in `init.rc` so ARMv5 unaligned accesses are fixed up by the kernel instead of raising `SIGBUS` under QEMU 11.
+  - Fixes upstream Donut's `getprop.ro.kernel.android.qemud` typo in `init.goldfish.sh`.
+- **Open-Source Legacy Toolchain (`toolchains/aosp-legacy-ubuntu1404/Dockerfile`):**
+  - Uses official `ubuntu:14.04` packages (`gcc-4.4`, `openjdk-6-jdk` with `-source 1.5 -target 1.5`, GNU Make 3.81) with zero proprietary Oracle JDK binaries.
+  - Uses AOSP's prebuilt `prebuilt/android-arm/kernel/kernel-qemu` directly.
 
-## Download
+---
 
-Grab the latest prebuilt Release APKs (plus `MiniDroid-Hub` and `SHA256SUMS.txt`) for `arm64-v8a` Android 9+ devices from the **[GitHub Releases](https://github.com/neotica/MiniDroid/releases)** page.
+## Repository Layout
 
-## Documentation
+```text
+neotica-systems/NeoticaOS/
+├── .github/workflows/
+│   ├── ci.yml                              # Path-filtered CI validation & firmware build
+│   └── release.yml                         # Publishes firmware tar.gz + build.prop + SHA256SUMS.txt
+├── toolchains/
+│   └── aosp-legacy-ubuntu1404/
+│       └── Dockerfile                      # Ubuntu 14.04 + GCC 4.4 + OpenJDK 6 + Make 3.81
+├── scripts/
+│   ├── sync-aosp.py                        # Parallel shallow AOSP manifest syncer (Python 3)
+│   ├── apply-neotica.sh                    # Idempotent git-apply patcher + vendor overlay installer
+│   ├── build-firmware.sh                   # End-to-end Docker AOSP firmware builder
+│   └── pack-firmware.sh                    # Validates YAFFS2/ext4 + ramdisk & builds release .tar.gz
+└── targets/
+    └── donut-1.6/
+        ├── target.env                      # Target metadata (manifest tag, product, CPU, display)
+        ├── patches/                        # Git patches mapped 1:1 to AOSP repo paths
+        └── vendor/neotica/                 # AOSP vendor product overlay
+```
 
-- **[Architecture & Virtual Hardware](docs/architecture.md)** — QEMU 11.1.3 Goldfish board, `libqemu.so` cross-compilation, QEMUD/VNC/ADB bridges, per-flavor ports, and YAFFS2 ROM patching.
-- **[Building From Scratch & CI/CD](docs/building.md)** — Compiling `libqemu.so` and debug/release flavor APKs on macOS/Linux, running unit tests, adding new Android flavors, and GitHub Actions release signing.
-- **[Rust Migration Plan (Draft)](docs/rust-migration-plan.md)** — Future plan for incrementally porting Goldfish devices to Rust.
+---
 
-## License
+## Building Locally
 
-MiniDroid is licensed under the **GNU General Public License v2.0** — see [LICENSE](LICENSE) for full terms and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for bundled upstream components (QEMU, AOSP Goldfish, libslirp, GLib, Pixman, etc.).
+Requires **Docker**, **Python 3**, and **Git** (~6 GB free disk space):
+
+```bash
+NEOTICA_VERSION=0.1.0 ./scripts/build-firmware.sh donut-1.6
+```
+
+Optional environment variables:
+- `BUILD_VARIANT`: `eng` (default, root ADB) | `userdebug` | `user`
+- `AOSP_DIR`: Custom directory for synced AOSP source & build tree (default: `work/<target>/aosp`)
+- `DIST_DIR`: Output directory for release artifacts (default: `dist`)
+- `SYNC_JOBS`: Parallel git clone workers (default: `8`)
+- `MAKE_JOBS`: Parallel `make` jobs inside Docker (default: `nproc`)
+- `SKIP_DOCKER_BUILD=1`: Reuse an already-built `DOCKER_IMAGE`
+
+---
+
+## Release Artifact Contract (MiniDroid Integration)
+
+Each release publishes:
+- `NeoticaOS-<android_ver>-<slug>-firmware-<version>.tar.gz` (e.g. `NeoticaOS-1.6-donut-firmware-0.1.0.tar.gz`)
+- `build.prop`
+- `SHA256SUMS.txt`
+
+Inside `NeoticaOS-<android_ver>-<slug>-firmware-<version>/`:
+- `kernel-qemu` — ARM Goldfish kernel
+- `ramdisk.img` — Gzipped CPIO initrd (`write /proc/cpu/alignment 2` verified for ARMv5 targets)
+- `system.img` — Validated YAFFS2 (`size % 2112 == 0`) or ext4 (`0xEF53` at offset `1080`) image
+- `userdata.img` — Initial `/data` image
+- `build.prop` — Copy of `/system/build.prop`
+- `MANIFEST.txt` & `SHA256SUMS.txt`
+
+### Fetching from MiniDroid
+
+```bash
+NEOTICAOS_REPO="${NEOTICAOS_REPO:-neotica-systems/NeoticaOS}"
+NEOTICAOS_TAG="${NEOTICAOS_TAG:-latest}"
+API_URL="https://api.github.com/repos/$NEOTICAOS_REPO/releases/$NEOTICAOS_TAG"
+[ "$NEOTICAOS_TAG" != "latest" ] && API_URL="https://api.github.com/repos/$NEOTICAOS_REPO/releases/tags/$NEOTICAOS_TAG"
+
+TARBALL_URL="$(curl -fsSL -H "Accept: application/vnd.github+json" "$API_URL" | python3 -c '
+import json, sys
+rel = json.load(sys.stdin)
+assets = [a for a in rel.get("assets", []) if "donut-firmware" in a.get("name", "") and a["name"].endswith(".tar.gz")]
+print(assets[0]["browser_download_url"])
+')"
+curl -fSL -o firmware.tar.gz "$TARBALL_URL"
+tar -xzf firmware.tar.gz --strip-components=1 -C "$WORK_DIR"
+cp "$WORK_DIR/kernel-qemu" "$ASSETS/kernel-qemu"
+cp "$WORK_DIR/ramdisk.img" "$ASSETS/ramdisk.img"
+gzip -6 -c "$WORK_DIR/system.img" > "$ASSETS/system.img.z"
+gzip -6 -c "$WORK_DIR/userdata.img" > "$ASSETS/userdata.img.z"
+```
+
+---
+
+## GitHub Actions Workflows
+
+- **[`.github/workflows/ci.yml`](.github/workflows/ci.yml):** Runs script/target validation and path-filtered firmware builds on pushes and pull requests to `main`, or on demand via `workflow_dispatch`.
+- **[`.github/workflows/release.yml`](.github/workflows/release.yml):** Builds and publishes GitHub Releases when pushing `v*` or `donut-v*` tags, or manually via `workflow_dispatch` with `publish_release: true`.
