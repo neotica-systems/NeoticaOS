@@ -46,13 +46,15 @@ flowchart LR
 - **Vendor Product Overlay (`targets/donut-1.6/vendor/neotica/`):**
   - Inherits from `$(SRC_TARGET_DIR)/product/core.mk` with Goldfish `vold.conf`, input methods, and Pico TTS — cleanly omitting AOSP's silent `SdkSetup`.
   - Sets `ro.product.brand=Neotica`, `ro.product.manufacturer=Neotica`, `ro.product.model=Neotica MiniDroid 1.6`, `ro.neotica.os=NeoticaOS`, `ro.neotica.version`, and `ro.neotica.ecosystem`.
-  - Pre-installs **[NeoticaSetup](https://github.com/neotica-systems/NeoticaSetup)** (`/system/app/NeoticaSetup.apk` — first-boot Setup Wizard & Neotica Account onboarding), **[HoloMarket](https://github.com/neotica/HoloMarket)** (`/system/app/HoloMarket.apk`), and **[Neoverse](https://github.com/neotica/Neoverse)** (`/system/app/Neoverse.apk`) at build time with SHA-256 verification via `scripts/fetch-prebuilt-apps.sh`.
-- **Default Homescreen (`targets/donut-1.6/patches/packages/apps/Launcher/`):**
+  - Pre-installs **[NeoticaSetup](https://github.com/neotica-systems/NeoticaSetup)** (`/system/app/NeoticaSetup.apk` — first-boot Setup Wizard & Neotica Account onboarding), **[HoloMarket](https://github.com/neotica/HoloMarket)** (`/system/app/HoloMarket.apk`, SSO-enabled), and **[Neoverse](https://github.com/neotica/Neoverse)** (`/system/app/Neoverse.apk`, SSO-enabled) at build time with SHA-256 verification via `scripts/fetch-prebuilt-apps.sh`.
+- **Default Homescreen & Wallpaper (`targets/donut-1.6/patches/packages/apps/Launcher/`, `targets/donut-1.6/overlay/`):**
   - Pins **HoloMarket** on the bottom row of the default homescreen directly next to **Browser** (`Phone | Contacts | Browser | HoloMarket`).
+  - Sets the custom NeoticaOS monochrome shark photo as the default wallpaper (`default_wallpaper.jpg`) and adds it first in the Launcher **Wallpaper gallery** (`WallpaperChooser`).
 - **Custom NeoticaOS Boot Animation (`targets/donut-1.6/patches/frameworks/base/`, `targets/donut-1.6/overlay/`):**
   - Renders the **NeoticaOS** emblem inside a continuously orbiting shimmer frame, the **NeoticaOS** wordmark with a sweeping periwinkle-white glow, a looping 5-pill wave loader, and a subtle **Neotica Systems** footer using native OpenGL ES 1.0 (`glDrawTexiOES`) power-of-two textures.
-- **Settings → About phone (`targets/donut-1.6/patches/packages/apps/Settings/`):**
-  - Adds **NeoticaOS version**, **Ecosystem**, and **Manufacturer** rows natively in Settings.
+- **Settings (`targets/donut-1.6/patches/packages/apps/Settings/`):**
+  - Adds a top-level **Neotica Account** screen showing account status, username, ecosystem SSO status, **Sign in / Switch account**, and **Sign out** actions.
+  - Adds **NeoticaOS version**, **Ecosystem**, and **Manufacturer** rows natively in **Settings → About phone**.
 - **Goldfish / QEMU 11 Compatibility (`targets/donut-1.6/patches/system/core/`):**
   - Sets `write /proc/cpu/alignment 2` in `init.rc` so ARMv5 unaligned accesses are fixed up by the kernel instead of raising `SIGBUS` under QEMU 11.
   - Fixes upstream Donut's `getprop.ro.kernel.android.qemud` typo in `init.goldfish.sh`.

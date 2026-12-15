@@ -1,0 +1,331 @@
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 1500d8b..f6880e3 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -35,6 +35,8 @@
+     <uses-permission android:name="android.permission.BATTERY_STATS"/>
+     <uses-permission android:name="com.android.launcher.permission.READ_SETTINGS" />
+     <uses-permission android:name="com.android.launcher.permission.WRITE_SETTINGS" />
++    <uses-permission android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE" />
++    <uses-permission android:name="id.neotica.permission.READ_NEOTICA_ACCOUNT" />
+ 
+     <application android:label="@string/settings_label"
+             android:icon="@drawable/ic_launcher_settings"
+@@ -61,6 +63,17 @@
+             </intent-filter>
+         </activity>
+ 
++        <!-- Neotica Account -->
++
++        <activity android:name="NeoticaAccountSettings"
++                android:label="@string/neotica_account_settings_title">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <action android:name="id.neotica.settings.ACCOUNT_SETTINGS" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++        </activity>
++
+         <!-- Wireless Controls -->
+ 
+         <activity android:name="WirelessSettings" 
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index c2497c5..b4f34fd 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -2020,4 +2020,27 @@ found in the list of installed applications.</string>
+     <string name="emergency_tone_title">Emergency tone</string>
+     <!-- Sound settings screen, setting option summary text -->
+     <string name="emergency_tone_summary">Set behavior when an emergency call is placed</string>
++
++    <!-- Neotica Account settings -->
++    <string name="neotica_account_settings_title">Neotica Account</string>
++    <string name="neotica_account_settings_summary">Manage your NeoticaOS account</string>
++    <string name="neotica_account_signed_in_as">Signed in as %1$s</string>
++    <string name="neotica_account_not_signed_in">Not signed in</string>
++    <string name="neotica_account_status_title">Account status</string>
++    <string name="neotica_account_status_signed_in">Signed in</string>
++    <string name="neotica_account_username_title">Username</string>
++    <string name="neotica_account_username_none">None</string>
++    <string name="neotica_account_sso_title">Ecosystem SSO</string>
++    <string name="neotica_account_sso_summary">HoloMarket &amp; Neoverse</string>
++    <string name="neotica_account_actions_category">Account actions</string>
++    <string name="neotica_account_sign_in_title">Sign in</string>
++    <string name="neotica_account_sign_in_summary">Sign in with your Neotica account</string>
++    <string name="neotica_account_switch_title">Switch account</string>
++    <string name="neotica_account_switch_summary">Sign in with a different Neotica account</string>
++    <string name="neotica_account_sign_out_title">Sign out</string>
++    <string name="neotica_account_sign_out_summary">Sign out of your NeoticaOS account</string>
++    <string name="neotica_account_sign_out_dialog_title">Sign out of Neotica Account?</string>
++    <string name="neotica_account_sign_out_dialog_msg">This removes your active NeoticaOS account session on this device. You can sign in again anytime.</string>
++    <string name="neotica_account_signed_out_toast">Signed out of Neotica Account</string>
++    <string name="neotica_account_setup_missing">NeoticaSetup is not installed on this device.</string>
+ </resources>
+diff --git a/res/xml/neotica_account_settings.xml b/res/xml/neotica_account_settings.xml
+new file mode 100644
+index 0000000..ae91396
+--- /dev/null
++++ b/res/xml/neotica_account_settings.xml
+@@ -0,0 +1,45 @@
++<?xml version="1.0" encoding="utf-8"?>
++<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
++        android:title="@string/neotica_account_settings_title">
++
++    <Preference android:key="neotica_account_status"
++            style="?android:preferenceInformationStyle"
++            android:title="@string/neotica_account_status_title"
++            android:summary="@string/neotica_account_not_signed_in" />
++
++    <Preference android:key="neotica_account_username"
++            style="?android:preferenceInformationStyle"
++            android:title="@string/neotica_account_username_title"
++            android:summary="@string/neotica_account_username_none" />
++
++    <Preference android:key="neotica_account_sso"
++            style="?android:preferenceInformationStyle"
++            android:title="@string/neotica_account_sso_title"
++            android:summary="@string/neotica_account_sso_summary" />
++
++    <PreferenceCategory android:title="@string/neotica_account_actions_category">
++
++        <Preference android:key="neotica_account_sign_in"
++                android:title="@string/neotica_account_sign_in_title"
++                android:summary="@string/neotica_account_sign_in_summary" />
++
++        <Preference android:key="neotica_account_sign_out"
++                android:title="@string/neotica_account_sign_out_title"
++                android:summary="@string/neotica_account_sign_out_summary" />
++
++    </PreferenceCategory>
++
++</PreferenceScreen>
++++ b/res/xml/settings.xml
++
++        <!-- Neotica Account -->
++
++        <PreferenceScreen
++            android:key="neotica_account_settings"
++            android:title="@string/neotica_account_settings_title"
++            android:summary="@string/neotica_account_settings_summary">
++            <intent
++                android:action="android.intent.action.MAIN"
++                android:targetPackage="com.android.settings"
++                android:targetClass="com.android.settings.NeoticaAccountSettings" />
++        </PreferenceScreen>
+diff --git a/src/com/android/settings/NeoticaAccountSettings.java b/src/com/android/settings/NeoticaAccountSettings.java
+new file mode 100644
+index 0000000..b2f351a
+--- /dev/null
++++ b/src/com/android/settings/NeoticaAccountSettings.java
+@@ -0,0 +1,211 @@
++/*
++ * Copyright (C) 2026 Neotica Systems
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package com.android.settings;
++
++import android.app.AlertDialog;
++import android.content.ComponentName;
++import android.content.ContentResolver;
++import android.content.Context;
++import android.content.DialogInterface;
++import android.content.Intent;
++import android.content.pm.PackageManager;
++import android.database.Cursor;
++import android.net.Uri;
++import android.os.Bundle;
++import android.preference.Preference;
++import android.preference.PreferenceActivity;
++import android.preference.PreferenceScreen;
++import android.util.Log;
++import android.widget.Toast;
++
++public class NeoticaAccountSettings extends PreferenceActivity {
++
++    private static final String TAG = "NeoticaAccountSettings";
++
++    private static final String KEY_STATUS = "neotica_account_status";
++    private static final String KEY_USERNAME = "neotica_account_username";
++    private static final String KEY_SIGN_IN = "neotica_account_sign_in";
++    private static final String KEY_SIGN_OUT = "neotica_account_sign_out";
++
++    private static final String SECURE_KEY_ACCOUNT_USER = "neotica_account_username";
++    private static final String SETUP_PACKAGE = "id.neotica.setup";
++    private static final String SETUP_ACTIVITY = "id.neotica.setup.ui.SetupWizardActivity";
++    private static final String PERMISSION_READ_ACCOUNT = "id.neotica.permission.READ_NEOTICA_ACCOUNT";
++    private static final String ACTION_ACCOUNT_SIGNED_OUT = "id.neotica.action.ACCOUNT_SIGNED_OUT";
++    private static final Uri PROFILE_URI = Uri.parse("content://id.neotica.setup.account/profile");
++    private static final Uri SESSION_URI = Uri.parse("content://id.neotica.setup.account/session");
++
++    private Preference mStatusPref;
++    private Preference mUsernamePref;
++    private Preference mSignInPref;
++    private Preference mSignOutPref;
++
++    @Override
++    protected void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        addPreferencesFromResource(R.xml.neotica_account_settings);
++
++        mStatusPref = findPreference(KEY_STATUS);
++        mUsernamePref = findPreference(KEY_USERNAME);
++        mSignInPref = findPreference(KEY_SIGN_IN);
++        mSignOutPref = findPreference(KEY_SIGN_OUT);
++    }
++
++    @Override
++    protected void onResume() {
++        super.onResume();
++        refreshAccountState();
++    }
++
++    private void refreshAccountState() {
++        String username = resolveAccountUsername(this);
++        boolean signedIn = (username != null && username.length() > 0);
++
++        if (signedIn) {
++            mStatusPref.setSummary(R.string.neotica_account_status_signed_in);
++            mUsernamePref.setSummary(username);
++            mSignInPref.setTitle(R.string.neotica_account_switch_title);
++            mSignInPref.setSummary(R.string.neotica_account_switch_summary);
++            mSignOutPref.setEnabled(true);
++        } else {
++            mStatusPref.setSummary(R.string.neotica_account_not_signed_in);
++            mUsernamePref.setSummary(R.string.neotica_account_username_none);
++            mSignInPref.setTitle(R.string.neotica_account_sign_in_title);
++            mSignInPref.setSummary(R.string.neotica_account_sign_in_summary);
++            mSignOutPref.setEnabled(false);
++        }
++    }
++
++    @Override
++    public boolean onPreferenceTreeClick(PreferenceScreen preferenceScreen, Preference preference) {
++        if (preference == mSignInPref) {
++            launchNeoticaSetupSignIn();
++            return true;
++        }
++        if (preference == mSignOutPref) {
++            confirmSignOut();
++            return true;
++        }
++        return super.onPreferenceTreeClick(preferenceScreen, preference);
++    }
++
++    private void launchNeoticaSetupSignIn() {
++        try {
++            PackageManager pm = getPackageManager();
++            ComponentName wizard = new ComponentName(SETUP_PACKAGE, SETUP_ACTIVITY);
++            pm.setComponentEnabledSetting(
++                    wizard,
++                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
++                    PackageManager.DONT_KILL_APP
++            );
++            Intent intent = new Intent(Intent.ACTION_MAIN);
++            intent.setComponent(wizard);
++            startActivity(intent);
++        } catch (Throwable t) {
++            Log.w(TAG, "Unable to launch NeoticaSetup: " + t.getMessage());
++            Toast.makeText(this, R.string.neotica_account_setup_missing, Toast.LENGTH_SHORT).show();
++        }
++    }
++
++    private void confirmSignOut() {
++        new AlertDialog.Builder(this)
++                .setTitle(R.string.neotica_account_sign_out_dialog_title)
++                .setMessage(R.string.neotica_account_sign_out_dialog_msg)
++                .setPositiveButton(R.string.neotica_account_sign_out_title,
++                        new DialogInterface.OnClickListener() {
++                            public void onClick(DialogInterface dialog, int which) {
++                                performSignOut();
++                            }
++                        })
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++    }
++
++    private void performSignOut() {
++        ContentResolver cr = getContentResolver();
++        try {
++            cr.delete(SESSION_URI, null, null);
++        } catch (Throwable t) {
++            Log.w(TAG, "Provider delete unavailable: " + t.getMessage());
++        }
++        try {
++            // Empty string distinguishes explicit sign-out from never-set null
++            android.provider.Settings.Secure.putString(cr, SECURE_KEY_ACCOUNT_USER, "");
++        } catch (Throwable t) {
++            Log.w(TAG, "Failed clearing secure account username: " + t.getMessage());
++        }
++        try {
++            Intent broadcast = new Intent(ACTION_ACCOUNT_SIGNED_OUT);
++            sendBroadcast(broadcast, PERMISSION_READ_ACCOUNT);
++        } catch (Throwable t) {
++            Log.w(TAG, "Failed sending sign-out broadcast: " + t.getMessage());
++        }
++        Toast.makeText(this, R.string.neotica_account_signed_out_toast, Toast.LENGTH_SHORT).show();
++        refreshAccountState();
++    }
++
++    /**
++     * Resolves the currently signed-in NeoticaOS account username.
++     * Respects explicit sign-out stored in Settings.Secure and falls back to
++     * NeoticaSetup's NeoticaAccountProvider when present.
++     */
++    static String resolveAccountUsername(Context context) {
++        ContentResolver cr = context.getContentResolver();
++        String secureUser = null;
++        try {
++            secureUser = android.provider.Settings.Secure.getString(cr, SECURE_KEY_ACCOUNT_USER);
++        } catch (Throwable ignored) {
++        }
++        if (secureUser != null) {
++            String trimmed = secureUser.trim();
++            return trimmed.length() > 0 ? trimmed : null;
++        }
++
++        Cursor cursor = null;
++        try {
++            cursor = cr.query(PROFILE_URI, null, null, null, null);
++            if (cursor != null && cursor.moveToFirst()) {
++                int signedIdx = cursor.getColumnIndex("signed_in");
++                int userIdx = cursor.getColumnIndex("username");
++                if (signedIdx >= 0 && cursor.getInt(signedIdx) == 1 && userIdx >= 0) {
++                    String user = cursor.getString(userIdx);
++                    if (user != null && user.trim().length() > 0) {
++                        return user.trim();
++                    }
++                }
++            }
++        } catch (Throwable ignored) {
++        } finally {
++            if (cursor != null) {
++                cursor.close();
++            }
++        }
++        return null;
++    }
++}
++++ b/src/com/android/settings/Settings.java
++import android.preference.Preference;
++    private static final String KEY_NEOTICA_ACCOUNT = "neotica_account_settings";
++        Preference accountPref = findPreference(KEY_NEOTICA_ACCOUNT);
++        if (accountPref != null) {
++            String user = NeoticaAccountSettings.resolveAccountUsername(this);
++            if (user != null && user.length() > 0) {
++                accountPref.setSummary(getString(R.string.neotica_account_signed_in_as, user));
++            } else {
++                accountPref.setSummary(R.string.neotica_account_not_signed_in);
++            }
++        }
