@@ -44,9 +44,9 @@ flowchart LR
 
 ### What's Customized in `donut-1.6`
 - **Vendor Product Overlay (`targets/donut-1.6/vendor/neotica/`):**
-  - Inherits from `$(SRC_TARGET_DIR)/product/sdk.mk` (provides `vold.conf` for `/sdcard` on `goldfish_mmc.0` and `SdkSetup` for first-boot provisioning).
+  - Inherits from `$(SRC_TARGET_DIR)/product/core.mk` with Goldfish `vold.conf`, input methods, and Pico TTS — cleanly omitting AOSP's silent `SdkSetup`.
   - Sets `ro.product.brand=Neotica`, `ro.product.manufacturer=Neotica`, `ro.product.model=Neotica MiniDroid 1.6`, `ro.neotica.os=NeoticaOS`, `ro.neotica.version`, and `ro.neotica.ecosystem`.
-  - Pre-installs **[HoloMarket](https://github.com/neotica/HoloMarket)** (`/system/app/HoloMarket.apk`) and **[Neoverse](https://github.com/neotica/Neoverse)** (`/system/app/Neoverse.apk`) at build time with SHA-256 verification via `scripts/fetch-prebuilt-apps.sh`.
+  - Pre-installs **[NeoticaSetup](https://github.com/neotica-systems/NeoticaSetup)** (`/system/app/NeoticaSetup.apk` — first-boot Setup Wizard & Neotica Account onboarding), **[HoloMarket](https://github.com/neotica/HoloMarket)** (`/system/app/HoloMarket.apk`), and **[Neoverse](https://github.com/neotica/Neoverse)** (`/system/app/Neoverse.apk`) at build time with SHA-256 verification via `scripts/fetch-prebuilt-apps.sh`.
 - **Default Homescreen (`targets/donut-1.6/patches/packages/apps/Launcher/`):**
   - Pins **HoloMarket** on the bottom row of the default homescreen directly next to **Browser** (`Phone | Contacts | Browser | HoloMarket`).
 - **Custom NeoticaOS Boot Animation (`targets/donut-1.6/patches/frameworks/base/`, `targets/donut-1.6/overlay/`):**

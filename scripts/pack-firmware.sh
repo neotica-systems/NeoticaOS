@@ -116,6 +116,18 @@ if [ -n "${NEOVERSE_APK_URL:-}" ] || [ -n "${NEOVERSE_APK_PATH:-}" ]; then
     echo "Verified pre-installed /system/app/Neoverse.apk ($(wc -c < "$PRODUCT_OUT/system/app/Neoverse.apk" | tr -d ' ') bytes)"
 fi
 
+if [ -n "${NEOTICASETUP_APK_URL:-}" ] || [ -n "${NEOTICASETUP_APK_PATH:-}" ]; then
+    if [ ! -f "$PRODUCT_OUT/system/app/NeoticaSetup.apk" ]; then
+        echo "ERROR: Expected pre-installed NeoticaSetup missing at $PRODUCT_OUT/system/app/NeoticaSetup.apk" >&2
+        exit 1
+    fi
+    if [ -f "$PRODUCT_OUT/system/app/SdkSetup.apk" ]; then
+        echo "ERROR: AOSP SdkSetup.apk should not be present when NeoticaSetup is installed" >&2
+        exit 1
+    fi
+    echo "Verified pre-installed /system/app/NeoticaSetup.apk ($(wc -c < "$PRODUCT_OUT/system/app/NeoticaSetup.apk" | tr -d ' ') bytes) and SdkSetup absent"
+fi
+
 echo "=== Packaging standalone NeoticaOS ${TARGET_ANDROID_VERSION} (${TARGET_CODENAME}) firmware bundle (${VERSION}) ==="
 mkdir -p "$DIST_DIR"
 STAGE="$(mktemp -d)"

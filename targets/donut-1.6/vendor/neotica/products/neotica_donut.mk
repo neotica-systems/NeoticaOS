@@ -4,8 +4,56 @@
 # Built on AOSP android-1.6_r2 for the Goldfish ARM926EJ-S virtual board
 # (MiniDroid QEMU 11 engine).
 #
+# Inherits core.mk directly (rather than sdk.mk) so AOSP's silent SdkSetup is
+# omitted cleanly in favor of NeoticaSetup while preserving Goldfish vold.conf,
+# input methods, and Pico TTS language data.
+#
 
-$(call inherit-product, $(SRC_TARGET_DIR)/product/sdk.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/core.mk)
+
+PRODUCT_PACKAGES += \
+    AlarmClock \
+    Camera \
+    Calculator \
+    Development \
+    DrmProvider \
+    Email \
+    Fallback \
+    GPSEnable \
+    Launcher \
+    Music \
+    Mms \
+    Settings \
+    CustomLocale \
+    gpstest \
+    sqlite3 \
+    LatinIME \
+    PinyinIME \
+    OpenWnn \
+    libWnnEngDic \
+    libWnnJpnDic \
+    libwnndict \
+    ApiDemos \
+    GestureBuilder \
+    SoftKeyboard
+
+# Goldfish SD card volume config (goldfish_mmc.0 -> /sdcard)
+PRODUCT_COPY_FILES += \
+    development/data/etc/vold.conf:system/etc/vold.conf
+
+# Pre-installed Neotica ecosystem apps (staged by scripts/fetch-prebuilt-apps.sh)
+PRODUCT_COPY_FILES += \
+    vendor/neotica/prebuilt/HoloMarket.apk:system/app/HoloMarket.apk \
+    vendor/neotica/prebuilt/Neoverse.apk:system/app/Neoverse.apk \
+    vendor/neotica/prebuilt/NeoticaSetup.apk:system/app/NeoticaSetup.apk
+
+# Include available languages for Pico TTS in the system image
+include external/svox/pico/lang/PicoLangDeDeInSystem.mk
+include external/svox/pico/lang/PicoLangEnGBInSystem.mk
+include external/svox/pico/lang/PicoLangEnUsInSystem.mk
+include external/svox/pico/lang/PicoLangEsEsInSystem.mk
+include external/svox/pico/lang/PicoLangFrFrInSystem.mk
+include external/svox/pico/lang/PicoLangItItInSystem.mk
 
 # Product identity (ro.product.name / device / brand / manufacturer / model)
 PRODUCT_NAME := neotica_donut
@@ -36,8 +84,3 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.neotica.maintainer=Neotica \
     persist.sys.language=en \
     persist.sys.country=US
-
-# Pre-installed Neotica ecosystem apps (staged by scripts/fetch-prebuilt-apps.sh)
-PRODUCT_COPY_FILES += \
-    vendor/neotica/prebuilt/HoloMarket.apk:system/app/HoloMarket.apk \
-    vendor/neotica/prebuilt/Neoverse.apk:system/app/Neoverse.apk
