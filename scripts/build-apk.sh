@@ -2,18 +2,29 @@
 set -euo pipefail
 
 FLAVOR="${1:-donut}"
+BUILD_TYPE="${2:-debug}"
+case "$BUILD_TYPE" in
+    debug)   BUILD_TYPE_CAP="Debug" ;;
+    release) BUILD_TYPE_CAP="Release" ;;
+    *)
+        echo "Unsupported build type: $BUILD_TYPE (expected 'debug' or 'release')" >&2
+        exit 1
+        ;;
+esac
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/android-app"
 
 if [ "$FLAVOR" = "hub" ]; then
     cd "$APP"
+    TASK=":hub:assemble${BUILD_TYPE_CAP}"
     if [ -x "./gradlew" ]; then
-        ./gradlew :hub:assembleDebug
+        ./gradlew "$TASK"
     else
-        gradle :hub:assembleDebug
+        gradle "$TASK"
     fi
-    echo "=== MiniDroid Hub APK ready ==="
-    ls -lh "$APP/hub/build/outputs/apk/debug/hub-debug.apk"
+    echo "=== MiniDroid Hub ($BUILD_TYPE) APK ready ==="
+    ls -lh "$APP/hub/build/outputs/apk/$BUILD_TYPE/hub-$BUILD_TYPE.apk"
     exit 0
 fi
 
@@ -42,7 +53,7 @@ if [ ! -f "$ASSETS/system.img.z" ]; then
 fi
 
 cd "$APP"
-TASK="assemble${FLAVOR_CAP}Debug"
+TASK="assemble${FLAVOR_CAP}${BUILD_TYPE_CAP}"
 if [ -x "./gradlew" ]; then
     ./gradlew "$TASK"
 else
@@ -50,7 +61,7 @@ else
 fi
 
 case "$FLAVOR" in
-    wear*) echo "=== MiniWear ($FLAVOR) APK ready ===" ;;
-    *)     echo "=== MiniDroid ($FLAVOR) APK ready ===" ;;
+    wear*) echo "=== MiniWear ($FLAVOR, $BUILD_TYPE) APK ready ===" ;;
+    *)     echo "=== MiniDroid ($FLAVOR, $BUILD_TYPE) APK ready ===" ;;
 esac
-ls -lh "$APP/app/build/outputs/apk/$FLAVOR/debug/app-$FLAVOR-debug.apk"
+ls -lh "$APP/app/build/outputs/apk/$FLAVOR/$BUILD_TYPE/app-$FLAVOR-$BUILD_TYPE.apk"

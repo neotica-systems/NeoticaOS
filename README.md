@@ -4,7 +4,15 @@ Run classic 32-bit Android (**Sooner M3**, **Android 1.0**, **Cupcake 1.5**, **D
 
 Powered by a custom **QEMU 11.1.3** Goldfish ARM engine packaged as a self-contained Android app.
 
-<img src="docs/home-unlocked.png" alt="MiniDroid running classic Android on a modern phone" width="220" />
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/sooner.png" alt="MiniDroid Sooner (Android M3, 2007)" width="180" /><br /><sub><b>Sooner (M3, 2007)</b></sub></td>
+    <td align="center"><img src="docs/screenshots/android10.png" alt="MiniDroid 1.0 (Base, 2008)" width="140" /><br /><sub><b>Android 1.0 (2008)</b></sub></td>
+    <td align="center"><img src="docs/home-unlocked.png" alt="MiniDroid 1.6 running on a modern phone" width="140" /><br /><sub><b>Donut 1.6 (On Phone)</b></sub></td>
+    <td align="center"><img src="docs/screenshots/wear44.png" alt="MiniWear (Android Wear 4.4W)" width="140" /><br /><sub><b>MiniWear 4.4W</b></sub></td>
+    <td align="center"><img src="docs/screenshots/wear71.png" alt="MiniWear 7.1 (Wear OS 7.1)" width="140" /><br /><sub><b>MiniWear 7.1</b></sub></td>
+  </tr>
+</table>
 
 ## Flavors
 
@@ -24,24 +32,27 @@ Each Android version builds as its own standalone APK with a separate package ID
 | **MiniWear** | Android Wear 4.4W.2 (KitKat Wear, API 20) | `id.neotica.minidroid.wear` | ARMv7 (`cortex-a8`) / 512 MB | 320×320 (Round, 240 dpi) |
 | **MiniWear 7.1** | Wear OS 7.1 / Android Wear 2.0 (Nougat Wear, API 25) | `id.neotica.minidroid.wear71` | ARMv7 (`cortex-a8`) / 512 MB | 320×320 (Round, 240 dpi) |
 
-> **MiniDroid Hub** (`id.neotica.minidroid.hub`) is an optional lightweight launcher app that lists all MiniDroid & MiniWear versions, shows each installed flavor's version and update status against the latest release, and launches any installed flavor in one tap.
+> **MiniDroid Hub** (`id.neotica.minidroid.hub`) is a lightweight companion launcher that lists all 11 MiniDroid & MiniWear flavors, shows each installed flavor's version and update status against the latest release, highlights actively running VMs in real time, and launches any installed flavor in one tap.
 
 ## Features
 
-- **Built-in [HoloMarket](https://github.com/neotica/HoloMarket):** Pre-installed in `/system/app` and pinned on the Home screen next to Browser.
+- **11 Side-by-Side Eras (2007–2017):** Run everything from pre-release Android M3 *Sooner* and Android 1.0 up through Honeycomb tablets, Ice Cream Sandwich, and round Android Wear / Wear OS watches simultaneously.
+- **MiniDroid Hub Launcher:** One home screen for your entire retro fleet with live **Running** indicators, per-flavor version checks, and direct release download links.
+- **Built-in [HoloMarket](https://github.com/neotica/HoloMarket):** Pre-installed in `/system/app` (Android 1.5–4.0) and pinned on the Home screen next to Browser.
 - **Full Hardware Emulation:** Live **3G internet** over your phone's Wi-Fi/Mobile Data, **44.1 kHz audio**, and **accelerometer/orientation sensors** (with an in-app rotation lock toggle).
 - **Expandable Storage:** `512 MB` internal `/data` storage + resizable **256 MB – 2 GB** virtual FAT32 `/sdcard` (`⋮` → *Storage / SD Card Size*).
 - **One-Tap APK Installer & Two-Way File Transfer:** Pick a shared folder on your phone, import & install `.apk` files directly into the guest OS, push/pull files live, or browse your shared folder from the guest Browser.
-- **Built-in Controls & Utilities:** Large classic **Back / Home / Menu / Recent** hardware keys right below the screen, **Fullscreen mode** (exit with system Back or edge-swipe gesture), one-tap **PNG Screenshots** (saved to `Pictures/MiniDroid/`), and a live **Logcat** viewer.
+- **Built-in Controls & Utilities:** Large classic **Back / Home / Menu / Recent** hardware keys, an **emulated D-Pad** (docked cleanly under Sooner's portrait display, or toggleable via long-press on `Keys`), **Fullscreen mode** (exit with system Back or edge-swipe gesture), one-tap **PNG Screenshots** (saved to `Pictures/MiniDroid/`), and a live **Logcat** viewer.
+- **Modern Android Support:** Targets Android 16 (`targetSdk 36`) with edge-to-edge display-cutout insets, 16 KB page-size aligned `libqemu.so` for Android 15/16 devices, and signed release APKs with SHA-256 checksums.
 
 ## Download
 
-Grab the latest prebuilt APKs for `arm64-v8a` Android 9+ devices from the **[GitHub Releases](https://github.com/neotica/MiniDroid/releases)** page.
+Grab the latest prebuilt Release APKs (plus `MiniDroid-Hub` and `SHA256SUMS.txt`) for `arm64-v8a` Android 9+ devices from the **[GitHub Releases](https://github.com/neotica/MiniDroid/releases)** page.
 
 ## Documentation
 
 - **[Architecture & Virtual Hardware](docs/architecture.md)** — QEMU 11.1.3 Goldfish board, `libqemu.so` cross-compilation, QEMUD/VNC/ADB bridges, per-flavor ports, and YAFFS2 ROM patching.
-- **[Building From Scratch & CI/CD](docs/building.md)** — Compiling `libqemu.so` and flavor APKs on macOS/Linux, adding new Android flavors, and GitHub Actions release signing.
+- **[Building From Scratch & CI/CD](docs/building.md)** — Compiling `libqemu.so` and debug/release flavor APKs on macOS/Linux, running unit tests, adding new Android flavors, and GitHub Actions release signing.
 - **[Rust Migration Plan (Draft)](docs/rust-migration-plan.md)** — Future plan for incrementally porting Goldfish devices to Rust.
 
 ## License

@@ -219,23 +219,23 @@ jobs:
             echo "No SIGNING_KEYSTORE_BASE64 secret configured; using default debug keystore."
           fi
 
-      - name: Build NeoticaOS 1.6 APK (neoticaDonut)
+      - name: Build NeoticaOS 1.6 Release APK (neoticaDonut)
         env:
           MINIDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
           MINIDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           MINIDROID_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: gradle -p android-app assembleNeoticaDonutDebug --no-daemon
+        run: gradle -p android-app assembleNeoticaDonutRelease --no-daemon
 
-      - name: Stage & verify NeoticaOS 1.6 APK
+      - name: Stage & verify NeoticaOS 1.6 Release APK
         run: |
           VER="${{ needs.build-firmware.outputs.version }}"
-          SRC="android-app/app/build/outputs/apk/neoticaDonut/debug/app-neoticaDonut-debug.apk"
+          SRC="android-app/app/build/outputs/apk/neoticaDonut/release/app-neoticaDonut-release.apk"
           mkdir -p dist-apk
           OUT="dist-apk/NeoticaOS-1.6-${VER}-arm64-v8a.apk"
           cp "$SRC" "$OUT"
           ls -lh "$OUT"
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
-          "$BUILD_TOOLS/aapt2" dump badging "$OUT" | grep -E "^package:|application-label:"
+          "$BUILD_TOOLS/aapt2" dump badging "$OUT" | grep -E "^package:|targetSdkVersion:|application-label:"
           "$BUILD_TOOLS/apksigner" verify --print-certs "$OUT"
           (cd dist-apk && sha256sum "$(basename "$OUT")" > SHA256SUMS-apk.txt)
 

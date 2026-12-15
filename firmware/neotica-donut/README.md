@@ -47,14 +47,14 @@ Requires **Docker**, **Python 3**, and **Git** (~6 GB free disk space):
 # 1. Build custom AOSP 1.6 firmware + stage assets into android-app/app/src/neoticaDonut/assets/images/
 NEOTICA_VERSION=0.1.0 ./firmware/neotica-donut/scripts/build-firmware.sh
 
-# 2. (Optional) Build the standalone side-by-side NeoticaOS 1.6 APK
-./scripts/build-apk.sh neoticaDonut
+# 2. (Optional) Build the standalone side-by-side NeoticaOS 1.6 APK (debug or release)
+./scripts/build-apk.sh neoticaDonut release
 ```
 
 ### Standalone Artifacts Produced
 
 - `firmware/neotica-donut/dist/NeoticaOS-1.6-donut-firmware-<version>.tar.gz` (`kernel-qemu`, `ramdisk.img`, `system.img`, `userdata.img`, `build.prop`, `SHA256SUMS.txt`)
-- `android-app/app/build/outputs/apk/neoticaDonut/debug/app-neoticaDonut-debug.apk` (`id.neotica.minidroid.neotica.donut`, port offset `110`)
+- `android-app/app/build/outputs/apk/neoticaDonut/release/app-neoticaDonut-release.apk` (`id.neotica.minidroid.neotica.donut`, port offset `110`)
 
 ## Separate GitHub Actions Workflow
 
