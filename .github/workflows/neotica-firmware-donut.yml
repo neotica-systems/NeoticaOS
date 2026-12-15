@@ -1,0 +1,293 @@
+name: NeoticaOS 1.6 Firmware
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "firmware/neotica-donut/**"
+      - ".github/workflows/neotica-firmware-donut.yml"
+    tags:
+      - "neotica-donut-v*"
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "firmware/neotica-donut/**"
+      - ".github/workflows/neotica-firmware-donut.yml"
+  workflow_dispatch:
+    inputs:
+      neotica_version:
+        description: "NeoticaOS firmware version (e.g. 0.1.0)"
+        required: false
+        default: "0.1.0"
+      build_variant:
+        description: "AOSP build variant (eng recommended for root ADB)"
+        required: false
+        type: choice
+        default: "eng"
+        options:
+          - eng
+          - userdebug
+          - user
+      publish_release:
+        description: "Publish firmware bundle and APK as a GitHub Release"
+        required: false
+        type: boolean
+        default: false
+      release_tag:
+        description: "GitHub Release tag (defaults to neotica-donut-v<neotica_version>)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neotica-firmware-donut-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-firmware:
+    name: Build NeoticaOS 1.6 AOSP Firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      build_variant: ${{ steps.meta.outputs.build_variant }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve firmware version and metadata
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/neotica-donut-v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            VER="${TAG#neotica-donut-v}"
+          else
+            VER="${{ inputs.neotica_version || '0.1.0' }}"
+            TAG="${{ inputs.release_tag }}"
+            if [ -z "$TAG" ]; then
+              TAG="neotica-donut-v${VER}"
+            fi
+          fi
+          VARIANT="${{ inputs.build_variant || 'eng' }}"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "build_variant=${VARIANT}" >> "$GITHUB_OUTPUT"
+          echo "Building NeoticaOS 1.6 version=${VER} variant=${VARIANT} tag=${TAG}"
+
+      - name: Free disk space on runner
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build AOSP 1.6 builder image (Ubuntu 14.04 + GCC 4.4 + OpenJDK 6)
+        uses: docker/build-push-action@v6
+        with:
+          context: firmware/neotica-donut
+          file: firmware/neotica-donut/Dockerfile
+          tags: neotica-aosp16-builder:latest
+          load: true
+          cache-from: type=gha,scope=neotica-aosp16-builder
+          cache-to: type=gha,scope=neotica-aosp16-builder,mode=max
+
+      - name: Build NeoticaOS 1.6 custom AOSP firmware
+        env:
+          SKIP_DOCKER_BUILD: "1"
+          DOCKER_IMAGE: neotica-aosp16-builder:latest
+          AOSP_DIR: ${{ runner.temp }}/aosp-donut
+          DIST_DIR: ${{ github.workspace }}/firmware/neotica-donut/dist
+          NEOTICA_VERSION: ${{ steps.meta.outputs.version }}
+          BUILD_VARIANT: ${{ steps.meta.outputs.build_variant }}
+          SYNC_JOBS: "8"
+        run: ./firmware/neotica-donut/scripts/build-firmware.sh
+
+      - name: Verify NeoticaOS build.prop branding
+        run: |
+          PROP="firmware/neotica-donut/dist/build.prop"
+          echo "=== Generated /system/build.prop ==="
+          cat "$PROP"
+          grep -q '^ro.product.brand=Neotica$' "$PROP"
+          grep -q '^ro.product.manufacturer=Neotica$' "$PROP"
+          grep -q '^ro.product.model=Neotica MiniDroid 1.6$' "$PROP"
+          grep -q '^ro.neotica.os=NeoticaOS$' "$PROP"
+          grep -q '^ro.neotica.version=NeoticaOS 1.6' "$PROP"
+          grep -q '^ro.neotica.ecosystem=Neotica Retro Ecosystem$' "$PROP"
+          echo "Verified NeoticaOS branding properties."
+
+      - name: Upload standalone NeoticaOS firmware bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: NeoticaOS-1.6-donut-firmware
+          path: |
+            firmware/neotica-donut/dist/NeoticaOS-1.6-donut-firmware-*.tar.gz
+            firmware/neotica-donut/dist/build.prop
+            firmware/neotica-donut/dist/SHA256SUMS-firmware.txt
+          retention-days: 14
+
+      - name: Upload staged MiniDroid APK image assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: neotica-donut-apk-assets
+          path: android-app/app/src/neoticaDonut/assets/images/*
+          retention-days: 1
+
+  build-apk:
+    name: Build NeoticaOS 1.6 MiniDroid APK (arm64-v8a)
+    needs: [ build-firmware ]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download staged NeoticaOS 1.6 image assets
+        uses: actions/download-artifact@v4
+        with:
+          name: neotica-donut-apk-assets
+          path: android-app/app/src/neoticaDonut/assets/images
+
+      - name: Cache prebuilt libqemu.so (arm64-v8a)
+        id: cache-qemu
+        uses: actions/cache@v4
+        with:
+          path: build-android/out/arm64-v8a/libqemu.so
+          key: libqemu-arm64-${{ hashFiles('goldfish/**', 'ref/termux-patches/**', 'scripts/build-android-*.sh', 'scripts/apply-goldfish.sh') }}
+
+      - name: Cache native dependency tarballs
+        if: steps.cache-qemu.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            deps-android/tarballs
+            qemu-11.1.3.tar.xz
+          key: qemu-tarballs-${{ hashFiles('scripts/fetch-android-deps.sh') }}
+
+      - name: Install native build tools (on QEMU cache miss)
+        if: steps.cache-qemu.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build pkg-config bison flex autoconf automake libtool \
+            python3-packaging python3-venv python3-pip xz-utils
+          python3 -m pip install --user --break-system-packages 'meson>=1.5.0'
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build Android arm64-v8a QEMU (libqemu.so)
+        if: steps.cache-qemu.outputs.cache-hit != 'true'
+        run: |
+          ./scripts/fetch-android-deps.sh
+          ./scripts/build-android-deps.sh
+          ./scripts/build-android-qemu.sh
+
+      - name: Stage libqemu.so into jniLibs
+        run: |
+          mkdir -p android-app/app/src/main/jniLibs/arm64-v8a
+          cp build-android/out/arm64-v8a/libqemu.so android-app/app/src/main/jniLibs/arm64-v8a/libqemu.so
+          ls -lh android-app/app/src/main/jniLibs/arm64-v8a/libqemu.so
+          ls -lh android-app/app/src/neoticaDonut/assets/images
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+
+      - name: Decode persistent signing keystore (if configured)
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/minidroid.jks"
+            echo "MINIDROID_KEYSTORE_PATH=$RUNNER_TEMP/minidroid.jks" >> "$GITHUB_ENV"
+            echo "Persistent signing keystore enabled."
+          else
+            echo "No SIGNING_KEYSTORE_BASE64 secret configured; using default debug keystore."
+          fi
+
+      - name: Build NeoticaOS 1.6 APK (neoticaDonut)
+        env:
+          MINIDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          MINIDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          MINIDROID_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: gradle -p android-app assembleNeoticaDonutDebug --no-daemon
+
+      - name: Stage & verify NeoticaOS 1.6 APK
+        run: |
+          VER="${{ needs.build-firmware.outputs.version }}"
+          SRC="android-app/app/build/outputs/apk/neoticaDonut/debug/app-neoticaDonut-debug.apk"
+          mkdir -p dist-apk
+          OUT="dist-apk/NeoticaOS-1.6-${VER}-arm64-v8a.apk"
+          cp "$SRC" "$OUT"
+          ls -lh "$OUT"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/aapt2" dump badging "$OUT" | grep -E "^package:|application-label:"
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$OUT"
+          (cd dist-apk && sha256sum "$(basename "$OUT")" > SHA256SUMS-apk.txt)
+
+      - name: Upload NeoticaOS 1.6 APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NeoticaOS-1.6-arm64-v8a
+          path: dist-apk/*
+          retention-days: 14
+
+  publish-release:
+    name: Publish NeoticaOS 1.6 Release
+    needs: [ build-firmware, build-apk ]
+    if: startsWith(github.ref, 'refs/tags/neotica-donut-v') || inputs.publish_release == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download standalone firmware artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: NeoticaOS-1.6-donut-firmware
+          path: release-files
+
+      - name: Download NeoticaOS 1.6 APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: NeoticaOS-1.6-arm64-v8a
+          path: release-files
+
+      - name: Combine SHA-256 checksums
+        run: |
+          cat release-files/SHA256SUMS-firmware.txt release-files/SHA256SUMS-apk.txt > release-files/SHA256SUMS.txt
+          rm -f release-files/SHA256SUMS-firmware.txt release-files/SHA256SUMS-apk.txt
+          cat release-files/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build-firmware.outputs.release_tag }}
+          name: NeoticaOS 1.6 (Donut) ${{ needs.build-firmware.outputs.version }}
+          make_latest: false
+          generate_release_notes: true
+          body: |
+            Custom AOSP 1.6 (`android-1.6_r2`) firmware built from source for the **Neotica Retro Ecosystem**.
+
+            - **Dedicated side-by-side MiniDroid APK:** `NeoticaOS-1.6-${{ needs.build-firmware.outputs.version }}-arm64-v8a.apk` (`id.neotica.minidroid.neotica.donut`)
+            - **Standalone raw firmware bundle:** `NeoticaOS-1.6-donut-firmware-${{ needs.build-firmware.outputs.version }}.tar.gz` (`system.img`, `ramdisk.img`, `userdata.img`, `kernel-qemu`, `build.prop`)
+            - **Build variant:** `${{ needs.build-firmware.outputs.build_variant }}`
+          files: |
+            release-files/NeoticaOS-1.6-*.apk
+            release-files/NeoticaOS-1.6-donut-firmware-*.tar.gz
+            release-files/build.prop
+            release-files/SHA256SUMS.txt

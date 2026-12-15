@@ -91,6 +91,7 @@ cd .. && ./scripts/run-mac.sh
 
 - **`.github/workflows/ci.yml`** runs on pushes/PRs to `main` and builds every flavor APK as a workflow artifact (caching `libqemu.so` across runs).
 - **`.github/workflows/release.yml`** runs on pushing any tag matching `v*` and automatically publishes all flavor APKs + `SHA256SUMS.txt` to GitHub Releases.
+- **`.github/workflows/neotica-firmware-donut.yml`** is a separate CI workflow that compiles custom **NeoticaOS 1.6 (AOSP Donut)** firmware from source inside Docker, publishes the raw firmware bundle, and builds the dedicated side-by-side `NeoticaOS 1.6` APK (`id.neotica.minidroid.neotica.donut`) without affecting the existing stock-SDK pipelines. See [`firmware/neotica-donut/README.md`](../firmware/neotica-donut/README.md) for local build and customization instructions.
 
 To keep the APK signing certificate identical across CI runs (so updates install cleanly over previous versions without *"App not installed"*), generate a keystore once:
 ```bash
