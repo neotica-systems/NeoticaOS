@@ -1,0 +1,93 @@
+diff --git a/core/res/res/layout/status_bar.xml b/core/res/res/layout/status_bar.xml
+index 0bc0dac..c50c42d 100644
+--- a/core/res/res/layout/status_bar.xml
++++ b/core/res/res/layout/status_bar.xml
+@@ -79,12 +79,12 @@
+                 android:layout_width="fill_parent"
+                 android:layout_height="wrap_content"
+                 android:singleLine="true"
+-                android:textColor="#ff000000" />
++                android:textColor="#ff24214a" />
+             <TextView
+                 android:layout_width="fill_parent"
+                 android:layout_height="wrap_content"
+                 android:singleLine="true"
+-                android:textColor="#ff000000" />
++                android:textColor="#ff24214a" />
+         </com.android.server.status.TickerView>
+     </LinearLayout>
+ 
+@@ -97,7 +97,7 @@
+         android:gravity="center_vertical|left"
+         android:paddingLeft="6px"
+         android:paddingRight="6px"
+-        android:textColor="?android:attr/textColorPrimaryInverse"
++        android:textColor="#ff24214a"
+         android:background="@drawable/statusbar_background"
+         />
+ </com.android.server.status.StatusBarView>
+diff --git a/core/res/res/layout/status_bar_expanded.xml b/core/res/res/layout/status_bar_expanded.xml
+index fd9d26e..4eb1b7e 100644
+--- a/core/res/res/layout/status_bar_expanded.xml
++++ b/core/res/res/layout/status_bar_expanded.xml
+@@ -48,7 +48,7 @@
+                     android:layout_height="wrap_content"
+                     android:layout_gravity="center_vertical"
+                     android:textAppearance="?android:attr/textAppearanceLarge"
+-                    android:textColor="?android:attr/textColorSecondaryInverse"
++                    android:textColor="#fff8f9ff"
+                     android:paddingLeft="4dp"
+                     />
+                 <TextView android:id="@+id/spnLabel"
+@@ -56,7 +56,7 @@
+                     android:layout_height="wrap_content"
+                     android:layout_gravity="center_vertical"
+                     android:textAppearance="?android:attr/textAppearanceLarge"
+-                    android:textColor="?android:attr/textColorSecondaryInverse"
++                    android:textColor="#fff8f9ff"
+                     android:paddingLeft="4dp"
+                     />
+         </LinearLayout>
+diff --git a/core/res/res/layout/status_bar_latest_event_content.xml b/core/res/res/layout/status_bar_latest_event_content.xml
+index eeb9d9d..2675567 100644
+--- a/core/res/res/layout/status_bar_latest_event_content.xml
++++ b/core/res/res/layout/status_bar_latest_event_content.xml
+@@ -27,7 +27,7 @@
+             android:textStyle="bold"
+             android:textSize="18sp"
+             android:paddingLeft="4dp"
+-            android:textColor="#ff000000" />
++            android:textColor="#ff24214a" />
+     </LinearLayout>
+     <LinearLayout
+         android:layout_width="fill_parent"
+@@ -38,7 +38,7 @@
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+             android:layout_weight="1"
+-            android:textColor="#ff000000"
++            android:textColor="#ff24214a"
+             android:singleLine="true"
+             android:ellipsize="marquee"
+             android:fadingEdge="horizontal"
+@@ -52,6 +52,6 @@
+             android:singleLine="true"
+             android:textSize="14sp"
+             android:paddingRight="5dp"
+-            android:textColor="#ff000000" />
++            android:textColor="#ff24214a" />
+     </LinearLayout>
+ </LinearLayout>
+diff --git a/services/java/com/android/server/status/StatusBarIcon.java b/services/java/com/android/server/status/StatusBarIcon.java
+index 6d09919..e7956b6 100644
+--- a/services/java/com/android/server/status/StatusBarIcon.java
++++ b/services/java/com/android/server/status/StatusBarIcon.java
+@@ -43,7 +43,7 @@ class StatusBarIcon {
+                         LinearLayout.LayoutParams.WRAP_CONTENT,
+                         LinearLayout.LayoutParams.FILL_PARENT);
+                 t.setTextSize(16);
+-                t.setTextColor(0xff000000);
++                t.setTextColor(0xff24214a);
+                 t.setTypeface(Typeface.DEFAULT_BOLD);
+                 t.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+                 t.setPadding(6, 0, 0, 0);

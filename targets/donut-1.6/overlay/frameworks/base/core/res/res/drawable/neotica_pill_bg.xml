@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NeoticaOS info pill (charging / next alarm) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#cc292653" />
+    <stroke android:width="1dip" android:color="#99788acc" />
+    <corners android:radius="16dip" />
+    <padding android:left="14dip" android:top="6dip" android:right="14dip" android:bottom="6dip" />
+</shape>

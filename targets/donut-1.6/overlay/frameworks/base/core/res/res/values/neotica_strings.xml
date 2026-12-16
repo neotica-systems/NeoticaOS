@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NeoticaOS lockscreen slider label -->
+    <string name="neotica_slide_to_unlock">Slide to unlock »</string>
+</resources>

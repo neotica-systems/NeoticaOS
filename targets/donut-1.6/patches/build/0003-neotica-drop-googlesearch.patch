@@ -1,0 +1,12 @@
+diff --git a/target/product/core.mk b/target/product/core.mk
+index 347b127..931305c 100644
+--- a/target/product/core.mk
++++ b/target/product/core.mk
+@@ -15,7 +15,6 @@ PRODUCT_PACKAGES := \
+     ApplicationsProvider \
+     ContactsProvider \
+     DownloadProvider \
+-    GoogleSearch \
+     MediaProvider \
+     PicoTts \
+     SettingsProvider \

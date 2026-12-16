@@ -18,6 +18,7 @@ PRODUCT_PACKAGES += \
     DrmProvider \
     Email \
     Fallback \
+    GlobalSearch \
     Launcher \
     Music \
     Mms \

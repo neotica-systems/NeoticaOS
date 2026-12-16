@@ -49,9 +49,16 @@ flowchart LR
   - Pre-installs **[NeoticaSetup](https://github.com/neotica-systems/NeoticaSetup)** (`/system/app/NeoticaSetup.apk` — first-boot Setup Wizard & Neotica Account onboarding), **[HoloMarket](https://github.com/neotica/HoloMarket)** (`/system/app/HoloMarket.apk`, SSO-enabled), and **[Neoverse](https://github.com/neotica/Neoverse)** (`/system/app/Neoverse.apk`, SSO-enabled) at build time with SHA-256 verification via `scripts/fetch-prebuilt-apps.sh`.
 - **Modern Root CA Trust Store (`targets/donut-1.6/overlay/dalvik/libcore/security/src/main/files/cacerts.bks`):**
   - Bundles 80 modern Mozilla-trusted RSA root certificates (ISRG Root X1 / Let's Encrypt, DigiCert, Google Trust Services, GlobalSign, Sectigo, Amazon, etc.) in Android 1.6-compatible **BKS-v1** format via `scripts/generate-cacerts-bks.py`.
-- **Default Homescreen & Wallpaper (`targets/donut-1.6/patches/packages/apps/Launcher/`, `targets/donut-1.6/overlay/`):**
+- **Default Homescreen, Wallpaper & Icons (`targets/donut-1.6/patches/packages/apps/Launcher/`, `targets/donut-1.6/overlay/`):**
   - Pins **HoloMarket** on the bottom row of the default homescreen directly next to **Browser** (`Phone | Contacts | Browser | HoloMarket`).
   - Sets the custom NeoticaOS monochrome shark photo as the default wallpaper (`default_wallpaper.jpg`) and adds it first in the Launcher **Wallpaper gallery** (`WallpaperChooser`).
+  - Replaces the **Browser** and **Settings** launcher icons with NeoticaOS-styled indigo icons while keeping other stock AOSP app icons intact.
+- **On-Device-Only Search (`targets/donut-1.6/patches/build/`, `frameworks/base/`, `packages/apps/GlobalSearch/`, `packages/apps/Launcher/`):**
+  - Drops `GoogleSearch.apk` and removes Google web-search branding, suggestions, and settings; keeps `GlobalSearch.apk` for local search (apps, contacts, bookmarks, music) with a NeoticaOS-styled search widget (`Search this device`).
+- **SystemUI & Lockscreen (`targets/donut-1.6/patches/frameworks/base/`, `frameworks/policies/base/`, `targets/donut-1.6/overlay/`):**
+  - Restyles the status bar (periwinkle-tinted light bar for legibility with stock icons) and notification shade (indigo header, title bars, drag handle, and periwinkle-tinted rows).
+  - Redesigns the lockscreen with a translucent indigo wallpaper scrim, NeoticaOS wordmark, hero clock/date, charging/alarm info pills, a touch **Slide to unlock** emblem slider (with hardware Menu-key fallback), and retinted pattern/SIM unlock screens.
+  - Regeneratable assets via `scripts/generate-systemui-assets.py`.
 - **Custom NeoticaOS Boot Animation (`targets/donut-1.6/patches/frameworks/base/`, `targets/donut-1.6/overlay/`):**
   - Renders the **NeoticaOS** emblem inside a continuously orbiting shimmer frame, the **NeoticaOS** wordmark with a sweeping periwinkle-white glow, a looping 5-pill wave loader, and a subtle **Neotica Systems** footer using native OpenGL ES 1.0 (`glDrawTexiOES`) power-of-two textures.
 - **Settings (`targets/donut-1.6/patches/packages/apps/Settings/`):**
@@ -84,6 +91,7 @@ neotica-systems/NeoticaOS/
 │   ├── fetch-prebuilt-apps.sh              # Fetches & SHA-256 verifies prebuilt apps (HoloMarket, Neoverse, NeoticaSetup)
 │   ├── generate-boot-assets.py             # Generates power-of-two NeoticaOS boot animation PNGs
 │   ├── generate-cacerts-bks.py             # Generates Android 1.6 compatible BKS-v1 modern RSA CA store
+│   ├── generate-systemui-assets.py         # Generates NeoticaOS status bar, shade, lockscreen, search & icon assets
 │   ├── build-firmware.sh                   # End-to-end Docker AOSP firmware builder
 │   └── pack-firmware.sh                    # Validates YAFFS2/ext4 + ramdisk & builds release .tar.gz
 └── targets/
