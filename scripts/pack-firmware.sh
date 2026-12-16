@@ -128,6 +128,25 @@ if [ -n "${NEOTICASETUP_APK_URL:-}" ] || [ -n "${NEOTICASETUP_APK_PATH:-}" ]; th
     echo "Verified pre-installed /system/app/NeoticaSetup.apk ($(wc -c < "$PRODUCT_OUT/system/app/NeoticaSetup.apk" | tr -d ' ') bytes) and SdkSetup absent"
 fi
 
+# Verify BKS-v1 root CA store when present
+if [ -f "$PRODUCT_OUT/system/etc/security/cacerts.bks" ]; then
+    python3 -c '
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+ver = struct.unpack_from(">I", data, 0)[0]
+assert ver == 1 and len(data) > 1024, f"Invalid BKS-v1 cacerts.bks (ver={ver}, len={len(data)})"
+print(f"Verified /system/etc/security/cacerts.bks (BKS-v1, {len(data)} bytes)")
+' "$PRODUCT_OUT/system/etc/security/cacerts.bks"
+fi
+
+# Verify SDK test clutter was stripped
+for stripped_apk in ApiDemos.apk Development.apk CustomLocale.apk GestureBuilder.apk; do
+    if [ -f "$PRODUCT_OUT/system/app/$stripped_apk" ]; then
+        echo "ERROR: Stripped SDK test app should not be present: $PRODUCT_OUT/system/app/$stripped_apk" >&2
+        exit 1
+    fi
+done
+
 echo "=== Packaging standalone NeoticaOS ${TARGET_ANDROID_VERSION} (${TARGET_CODENAME}) firmware bundle (${VERSION}) ==="
 mkdir -p "$DIST_DIR"
 STAGE="$(mktemp -d)"

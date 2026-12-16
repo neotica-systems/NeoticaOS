@@ -44,9 +44,11 @@ flowchart LR
 
 ### What's Customized in `donut-1.6`
 - **Vendor Product Overlay (`targets/donut-1.6/vendor/neotica/`):**
-  - Inherits from `$(SRC_TARGET_DIR)/product/core.mk` with Goldfish `vold.conf`, input methods, and Pico TTS — cleanly omitting AOSP's silent `SdkSetup`.
+  - Inherits from `$(SRC_TARGET_DIR)/product/core.mk` with Goldfish `vold.conf`, input methods, and Pico TTS — cleanly omitting AOSP's silent `SdkSetup` and SDK test clutter (`ApiDemos`, `Development`, `CustomLocale`, `GestureBuilder`, `gpstest`, `GPSEnable`, `SoftKeyboard`).
   - Sets `ro.product.brand=Neotica`, `ro.product.manufacturer=Neotica`, `ro.product.model=Neotica MiniDroid 1.6`, `ro.neotica.os=NeoticaOS`, `ro.neotica.version`, and `ro.neotica.ecosystem`.
   - Pre-installs **[NeoticaSetup](https://github.com/neotica-systems/NeoticaSetup)** (`/system/app/NeoticaSetup.apk` — first-boot Setup Wizard & Neotica Account onboarding), **[HoloMarket](https://github.com/neotica/HoloMarket)** (`/system/app/HoloMarket.apk`, SSO-enabled), and **[Neoverse](https://github.com/neotica/Neoverse)** (`/system/app/Neoverse.apk`, SSO-enabled) at build time with SHA-256 verification via `scripts/fetch-prebuilt-apps.sh`.
+- **Modern Root CA Trust Store (`targets/donut-1.6/overlay/dalvik/libcore/security/src/main/files/cacerts.bks`):**
+  - Bundles 80 modern Mozilla-trusted RSA root certificates (ISRG Root X1 / Let's Encrypt, DigiCert, Google Trust Services, GlobalSign, Sectigo, Amazon, etc.) in Android 1.6-compatible **BKS-v1** format via `scripts/generate-cacerts-bks.py`.
 - **Default Homescreen & Wallpaper (`targets/donut-1.6/patches/packages/apps/Launcher/`, `targets/donut-1.6/overlay/`):**
   - Pins **HoloMarket** on the bottom row of the default homescreen directly next to **Browser** (`Phone | Contacts | Browser | HoloMarket`).
   - Sets the custom NeoticaOS monochrome shark photo as the default wallpaper (`default_wallpaper.jpg`) and adds it first in the Launcher **Wallpaper gallery** (`WallpaperChooser`).
@@ -79,15 +81,16 @@ neotica-systems/NeoticaOS/
 ├── scripts/
 │   ├── sync-aosp.py                        # Parallel shallow AOSP manifest syncer (Python 3)
 │   ├── apply-neotica.sh                    # Idempotent git-apply patcher + overlay/vendor installer
-│   ├── fetch-prebuilt-apps.sh              # Fetches & SHA-256 verifies prebuilt apps (HoloMarket)
+│   ├── fetch-prebuilt-apps.sh              # Fetches & SHA-256 verifies prebuilt apps (HoloMarket, Neoverse, NeoticaSetup)
 │   ├── generate-boot-assets.py             # Generates power-of-two NeoticaOS boot animation PNGs
+│   ├── generate-cacerts-bks.py             # Generates Android 1.6 compatible BKS-v1 modern RSA CA store
 │   ├── build-firmware.sh                   # End-to-end Docker AOSP firmware builder
 │   └── pack-firmware.sh                    # Validates YAFFS2/ext4 + ramdisk & builds release .tar.gz
 └── targets/
     └── donut-1.6/
-        ├── target.env                      # Target metadata (manifest tag, product, CPU, HoloMarket)
+        ├── target.env                      # Target metadata (manifest tag, product, CPU, prebuilt apps)
         ├── patches/                        # Git patches mapped 1:1 to AOSP repo paths
-        ├── overlay/                        # Binary asset overlays (boot animation textures)
+        ├── overlay/                        # Binary asset overlays (boot animation, wallpaper, cacerts.bks)
         └── vendor/neotica/                 # AOSP vendor product overlay
 ```
 
