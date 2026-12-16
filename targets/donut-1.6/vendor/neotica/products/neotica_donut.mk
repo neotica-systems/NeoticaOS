@@ -15,27 +15,20 @@ PRODUCT_PACKAGES += \
     AlarmClock \
     Camera \
     Calculator \
-    Development \
     DrmProvider \
     Email \
     Fallback \
-    GPSEnable \
     Launcher \
     Music \
     Mms \
     Settings \
-    CustomLocale \
-    gpstest \
     sqlite3 \
     LatinIME \
     PinyinIME \
     OpenWnn \
     libWnnEngDic \
     libWnnJpnDic \
-    libwnndict \
-    ApiDemos \
-    GestureBuilder \
-    SoftKeyboard
+    libwnndict
 
 # Goldfish SD card volume config (goldfish_mmc.0 -> /sdcard)
 PRODUCT_COPY_FILES += \
