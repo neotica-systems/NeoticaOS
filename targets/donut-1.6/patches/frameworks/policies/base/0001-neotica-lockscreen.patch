@@ -1,0 +1,58 @@
+diff --git a/phone/com/android/internal/policy/impl/LockScreen.java b/phone/com/android/internal/policy/impl/LockScreen.java
+index 0495a76..80dc9c6 100644
+--- a/phone/com/android/internal/policy/impl/LockScreen.java
++++ b/phone/com/android/internal/policy/impl/LockScreen.java
+@@ -27,6 +27,7 @@ import android.view.LayoutInflater;
+ import android.view.View;
+ import android.view.ViewGroup;
+ import android.widget.Button;
++import android.widget.FrameLayout;
+ import android.widget.ImageView;
+ import android.widget.LinearLayout;
+ import android.widget.TextView;
+@@ -69,6 +70,9 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+ 
+     private Button mEmergencyCallButton;
+ 
++    // NeoticaOS touch unlock control (the Menu key still unlocks too)
++    private NeoticaUnlockSlider mUnlockSlider;
++
+     /**
+      * false means sim is missing or PUK'd
+      */
+@@ -141,6 +145,17 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+             }
+         });
+ 
++        // NeoticaOS: slide-to-unlock is visible in every SIM state
++        mUnlockSlider = new NeoticaUnlockSlider(context);
++        mUnlockSlider.setOnUnlockListener(new NeoticaUnlockSlider.OnUnlockListener() {
++            public void onUnlock() {
++                mCallback.goToUnlockScreen();
++            }
++        });
++        final FrameLayout unlockHolder = (FrameLayout) findViewById(R.id.neoticaUnlockHolder);
++        unlockHolder.addView(mUnlockSlider, new FrameLayout.LayoutParams(
++                ViewGroup.LayoutParams.FILL_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++
+         mOnlyVisibleWhenSimOk = new View[] {
+             mHeaderSimOk1,
+             mHeaderSimOk2,
+@@ -298,7 +313,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+     private void refreshTimeAndDateDisplay() {
+         Date now = new Date();
+         mTime.setText(DateFormat.getTimeFormat(getContext()).format(now));
+-        mDate.setText(DateFormat.getDateFormat(getContext()).format(now));
++        mDate.setText(DateFormat.getLongDateFormat(getContext()).format(now));
+     }
+ 
+     public void onRefreshCarrierInfo(CharSequence plmn, CharSequence spn) {
+@@ -376,7 +391,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+ 
+     /** {@inheritDoc} */
+     public void onResume() {
+-
++        mUnlockSlider.reset();
+     }
+ 
+     /** {@inheritDoc} */

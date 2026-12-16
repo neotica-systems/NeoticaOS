@@ -1,0 +1,77 @@
+diff --git a/res/xml/preferences.xml b/res/xml/preferences.xml
+index eae8034..5b0d148 100644
+--- a/res/xml/preferences.xml
++++ b/res/xml/preferences.xml
+@@ -18,6 +18,7 @@
+         xmlns:android="http://schemas.android.com/apk/res/android">
+ 
+     <PreferenceCategory
++            android:key="web_search_category"
+             android:title="@string/web_search_category_title">
+             
+         <PreferenceScreen
+diff --git a/src/com/android/globalsearch/SearchSettings.java b/src/com/android/globalsearch/SearchSettings.java
+index 2b4060c..abeefa0 100644
+--- a/src/com/android/globalsearch/SearchSettings.java
++++ b/src/com/android/globalsearch/SearchSettings.java
+@@ -58,6 +58,7 @@ public class SearchSettings extends PreferenceActivity
+     // Only used to find the preferences after inflating
+     private static final String CLEAR_SHORTCUTS_PREF = "clear_shortcuts";
+     private static final String SEARCH_ENGINE_SETTINGS_PREF = "search_engine_settings";
++    private static final String WEB_SEARCH_CATEGORY_PREF = "web_search_category";
+     private static final String SEARCH_SOURCES_PREF = "search_sources";
+ 
+     private SearchManager mSearchManager;
+@@ -138,13 +139,16 @@ public class SearchSettings extends PreferenceActivity
+                         Searchables.GOOGLE_SEARCH_COMPONENT_NAME);
+                 pm.getActivityInfo(webSearchComponent, 0);
+             } catch (PackageManager.NameNotFoundException e2) {
+-                throw new RuntimeException("could not find a web search provider");
++                // NeoticaOS: device-only search, there is no web search provider to configure.
++                removeWebSearchCategory();
++                return;
+             }
+         }
+ 
+         ResolveInfo matchedInfo = findWebSearchSettingsActivity(webSearchComponent);
+         if (matchedInfo == null) {
+-            throw new RuntimeException("could not find settings for web search provider");
++            removeWebSearchCategory();
++            return;
+         }
+ 
+         Intent intent = createWebSearchSettingsIntent(matchedInfo);
+@@ -155,6 +159,17 @@ public class SearchSettings extends PreferenceActivity
+         mSearchEngineSettingsPreference.setIntent(intent);
+     }
+ 
++    /**
++     * Hides the whole "Web search" settings category when no web search provider is installed.
++     */
++    private void removeWebSearchCategory() {
++        PreferenceScreen screen = getPreferenceScreen();
++        Preference category = screen.findPreference(WEB_SEARCH_CATEGORY_PREF);
++        if (category != null) {
++            screen.removePreference(category);
++        }
++    }
++
+     /**
+      * Returns the activity in the provided package that satisfies the
+      * {@link SearchManager#INTENT_ACTION_WEB_SEARCH_SETTINGS} intent, or null
+diff --git a/src/com/android/globalsearch/SuggestionSession.java b/src/com/android/globalsearch/SuggestionSession.java
+index 251be7a..e4e9a62 100644
+--- a/src/com/android/globalsearch/SuggestionSession.java
++++ b/src/com/android/globalsearch/SuggestionSession.java
+@@ -288,8 +288,9 @@ public class SuggestionSession {
+                 promoted,
+                 webSearchSource,
+                 queryCacheResults.getResults(),
+-                mSuggestionFactory.createGoToWebsiteSuggestion(query),
+-                mSuggestionFactory.createSearchTheWebSuggestion(query),
++                // NeoticaOS: device-only search, so no "Go to website" / "Search the web" rows.
++                null,
++                null,
+                 MAX_RESULTS_TO_DISPLAY,
+                 PROMOTED_SOURCE_DEADLINE,
+                 mSuggestionFactory,

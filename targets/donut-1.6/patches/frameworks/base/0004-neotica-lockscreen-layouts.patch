@@ -1,0 +1,320 @@
+diff --git a/core/res/res/layout/keyguard_screen_glogin_unlock.xml b/core/res/res/layout/keyguard_screen_glogin_unlock.xml
+index 74ff3b0..960c044 100644
+--- a/core/res/res/layout/keyguard_screen_glogin_unlock.xml
++++ b/core/res/res/layout/keyguard_screen_glogin_unlock.xml
+@@ -20,7 +20,7 @@
+     android:layout_width="fill_parent"
+     android:layout_height="fill_parent"
+     android:orientation="vertical"
+-    android:background="@android:color/background_dark"
++    android:background="#ff161430"
+         >
+     <ScrollView
+         android:layout_width="fill_parent"
+diff --git a/core/res/res/layout/keyguard_screen_lock.xml b/core/res/res/layout/keyguard_screen_lock.xml
+index b5fbace..e84cd44 100644
+--- a/core/res/res/layout/keyguard_screen_lock.xml
++++ b/core/res/res/layout/keyguard_screen_lock.xml
+@@ -16,29 +16,40 @@
+ ** limitations under the License.
+ */
+ -->
+-        
+-<!-- This is the general lock screen which shows information about the
+-  state of the device, as well as instructions on how to get past it
+-  depending on the state of the device.  It is the same for landscape
+-  and portrait.-->
++
++<!-- NeoticaOS lockscreen. Wallpaper (drawn by the keyguard view) + indigo scrim,
++     wordmark, hero clock, info pills and a slide-to-unlock control that is added
++     programmatically to @+id/neoticaUnlockHolder by LockScreen. Same for portrait
++     and landscape. Menu key still unlocks. -->
+ <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:orientation="vertical"
+-    android:gravity="bottom"
+     android:layout_width="fill_parent"
+     android:layout_height="fill_parent"
++    android:background="@drawable/neotica_lock_scrim"
+         >
+ 
++    <!-- brand wordmark -->
++    <ImageView
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_gravity="center_horizontal"
++        android:layout_marginTop="14dip"
++        android:src="@drawable/neotica_lock_wordmark"
++        />
++
++    <!-- push hero block to the vertical middle -->
++    <View
++        android:layout_width="fill_parent"
++        android:layout_height="0dip"
++        android:layout_weight="1.0"
++        />
++
+     <LinearLayout
+         android:orientation="vertical"
+         android:layout_width="fill_parent"
+         android:layout_height="wrap_content"
+-        android:layout_gravity="center"
+-        android:layout_marginBottom="15dip"
+         android:layout_marginLeft="15dip"
+         android:layout_marginRight="15dip"
+-        android:paddingTop="20dip"
+-        android:paddingBottom="20dip"
+-        android:background="@android:drawable/popup_full_dark"
+         >
+ 
+         <!-- when sim is present -->
+@@ -46,12 +57,14 @@
+                   android:layout_width="fill_parent"
+                   android:layout_height="wrap_content"
+                   android:gravity="center"
+-                  android:textSize="34sp"/>
++                  android:textColor="#ffc8d4ff"
++                  android:textSize="16sp"/>
+         <TextView android:id="@+id/headerSimOk2"
+                   android:layout_width="fill_parent"
+                   android:layout_height="wrap_content"
+                   android:gravity="center"
+-                  android:textSize="34sp"/>
++                  android:textColor="#ffc8d4ff"
++                  android:textSize="16sp"/>
+ 
+         <!-- when sim is missing / locked -->
+         <TextView android:id="@+id/headerSimBad1"
+@@ -59,6 +72,7 @@
+                   android:layout_height="wrap_content"
+                   android:gravity="center"
+                   android:text="@android:string/lockscreen_missing_sim_message"
++                  android:textColor="#fff8f9ff"
+                   android:textAppearance="?android:attr/textAppearanceLarge"/>
+         <TextView android:id="@+id/headerSimBad2"
+                   android:layout_width="fill_parent"
+@@ -67,42 +81,40 @@
+                   android:layout_marginBottom="7dip"
+                   android:gravity="center"
+                   android:text="@android:string/lockscreen_missing_sim_instructions"
++                  android:textColor="#ffc8d4ff"
+                   android:textAppearance="?android:attr/textAppearanceSmall"/>
+ 
+-        <!-- spacer after carrier info / sim messages -->
+-        <View
+-            android:layout_width="fill_parent"
+-            android:layout_height="1dip"
+-            android:layout_marginTop="8dip"
+-            android:background="@android:drawable/divider_horizontal_dark"/>
+-
+-        <!-- time and date -->
++        <!-- hero clock -->
+         <TextView android:id="@+id/time"
+                   android:layout_width="fill_parent"
+                   android:layout_height="wrap_content"
+                   android:gravity="center"
+-                  android:textSize="34sp"/>
++                  android:textColor="#fff8f9ff"
++                  android:textSize="62sp"/>
+ 
+         <TextView android:id="@+id/date"
+                   android:layout_width="fill_parent"
+                   android:layout_height="wrap_content"
+                   android:gravity="center"
+-                  android:textSize="18sp"/>
++                  android:textColor="#ffc8d4ff"
++                  android:textSize="16sp"/>
+ 
+-        <!-- spacer after time and date -->
+         <View
+             android:layout_width="fill_parent"
+             android:layout_height="1dip"
+-            android:layout_marginBottom="8dip"
+-            android:background="@android:drawable/divider_horizontal_dark"
++            android:layout_marginTop="14dip"
++            android:layout_marginBottom="12dip"
++            android:background="@drawable/neotica_hairline"
+                 />
+ 
+-        <!-- battery info -->
++        <!-- battery info pill -->
+         <LinearLayout android:id="@+id/batteryInfo"
+                 android:orientation="horizontal"
+-                android:layout_width="fill_parent"
++                android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
++                android:layout_gravity="center_horizontal"
+                 android:gravity="center"
++                android:background="@drawable/neotica_pill_bg"
+               >
+ 
+             <ImageView android:id="@+id/batteryInfoIcon"
+@@ -116,28 +128,27 @@
+             <TextView android:id="@+id/batteryInfoText"
+                       android:layout_width="wrap_content"
+                       android:layout_height="wrap_content"
+-                      android:textSize="18sp"
++                      android:textColor="#fff8f9ff"
++                      android:textSize="14sp"
+                       android:gravity="center"
+             />
+ 
+         </LinearLayout>
+ 
+-        <!-- spacer after battery info -->
++        <!-- spacer between pills -->
+         <View android:id="@+id/batteryInfoSpacer"
+             android:layout_width="fill_parent"
+-            android:layout_height="1dip"
+-            android:layout_marginTop="8dip"
+-            android:layout_marginBottom="8dip"
+-            android:background="@android:drawable/divider_horizontal_dark"
++            android:layout_height="8dip"
+                 />
+ 
+-        <!-- next alarm info -->
+-
++        <!-- next alarm pill -->
+         <LinearLayout android:id="@+id/nextAlarmInfo"
+                 android:orientation="horizontal"
+-                android:layout_width="fill_parent"
++                android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
++                android:layout_gravity="center_horizontal"
+                 android:gravity="center"
++                android:background="@drawable/neotica_pill_bg"
+               >
+ 
+             <ImageView
+@@ -152,21 +163,17 @@
+             <TextView android:id="@+id/nextAlarmText"
+                       android:layout_width="wrap_content"
+                       android:layout_height="wrap_content"
+-                      android:textSize="18sp"
++                      android:textColor="#fff8f9ff"
++                      android:textSize="14sp"
+                       android:gravity="center"
+             />
+         </LinearLayout>
+ 
+-        <!-- spacer after alarm info -->
+         <View android:id="@+id/nextAlarmSpacer"
+             android:layout_width="fill_parent"
+-            android:layout_height="1dip"
+-            android:layout_marginTop="8dip"
+-            android:layout_marginBottom="8dip"
+-            android:background="@android:drawable/divider_horizontal_dark"/>
++            android:layout_height="8dip"/>
+ 
+-        <!-- lock icon with 'screen locked' message
+-             (shown when SIM card is present) -->
++        <!-- 'screen locked' message (shown when SIM card is present) -->
+         <LinearLayout android:id="@+id/screenLockedInfo"
+             android:orientation="horizontal"
+             android:layout_width="fill_parent"
+@@ -186,22 +193,13 @@
+             <TextView
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:textSize="18sp"
++                android:textColor="#ffa4b6ff"
++                android:textSize="14sp"
+                 android:text="@android:string/lockscreen_screen_locked"
+                 android:gravity="center"
+                     />
+         </LinearLayout>
+ 
+-        <!-- message about how to unlock
+-             (shown when SIM card is present) -->
+-        <TextView android:id="@+id/lockInstructions"
+-                  android:layout_width="fill_parent"
+-                  android:layout_height="wrap_content"
+-                  android:layout_marginBottom="5dip"
+-                  android:gravity="center"
+-                  android:textSize="14sp"/>
+-
+-
+         <!-- emergency call button shown when sim is missing or PUKd -->
+         <Button
+             android:id="@+id/emergencyCallButton"
+@@ -216,4 +214,29 @@
+            />
+ 
+     </LinearLayout>
++
++    <View
++        android:layout_width="fill_parent"
++        android:layout_height="0dip"
++        android:layout_weight="1.0"
++        />
++
++    <!-- slide-to-unlock control is added here by LockScreen -->
++    <FrameLayout android:id="@+id/neoticaUnlockHolder"
++        android:layout_width="fill_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginLeft="24dip"
++        android:layout_marginRight="24dip"
++        android:layout_marginBottom="10dip"
++        />
++
++    <!-- message about how to unlock (Menu key still works) -->
++    <TextView android:id="@+id/lockInstructions"
++              android:layout_width="fill_parent"
++              android:layout_height="wrap_content"
++              android:layout_marginBottom="12dip"
++              android:gravity="center"
++              android:textColor="#ff788acc"
++              android:textSize="12sp"/>
++
+ </LinearLayout>
+diff --git a/core/res/res/layout/keyguard_screen_sim_pin_landscape.xml b/core/res/res/layout/keyguard_screen_sim_pin_landscape.xml
+index 4c583d8..462fe90 100644
+--- a/core/res/res/layout/keyguard_screen_sim_pin_landscape.xml
++++ b/core/res/res/layout/keyguard_screen_sim_pin_landscape.xml
+@@ -20,7 +20,7 @@
+     android:orientation="vertical"
+     android:layout_width="fill_parent"
+     android:layout_height="fill_parent"
+-    android:background="@android:color/background_dark"
++    android:background="#ff161430"
+         >
+ 
+     <!-- displays dots as user enters pin -->
+diff --git a/core/res/res/layout/keyguard_screen_sim_pin_portrait.xml b/core/res/res/layout/keyguard_screen_sim_pin_portrait.xml
+index ac404f2..805763b 100644
+--- a/core/res/res/layout/keyguard_screen_sim_pin_portrait.xml
++++ b/core/res/res/layout/keyguard_screen_sim_pin_portrait.xml
+@@ -19,7 +19,7 @@
+ <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_width="fill_parent"
+     android:layout_height="fill_parent"
+-    android:background="@android:color/background_dark"
++    android:background="#ff161430"
+         >
+ 
+     <LinearLayout android:id="@+id/topDisplayGroup"
+diff --git a/core/res/res/layout/keyguard_screen_unlock_landscape.xml b/core/res/res/layout/keyguard_screen_unlock_landscape.xml
+index 929d0a2..3dc95e1 100644
+--- a/core/res/res/layout/keyguard_screen_unlock_landscape.xml
++++ b/core/res/res/layout/keyguard_screen_unlock_landscape.xml
+@@ -25,7 +25,7 @@
+     android:orientation="horizontal"
+     android:layout_width="fill_parent"
+     android:layout_height="fill_parent"
+-    android:background="#A0000000"
++    android:background="#d024214a"
+         >
+ 
+     <!-- left side: instructions and emergency call button -->
+diff --git a/core/res/res/layout/keyguard_screen_unlock_portrait.xml b/core/res/res/layout/keyguard_screen_unlock_portrait.xml
+index a6c31b6..af2249b 100644
+--- a/core/res/res/layout/keyguard_screen_unlock_portrait.xml
++++ b/core/res/res/layout/keyguard_screen_unlock_portrait.xml
+@@ -25,7 +25,7 @@
+     android:orientation="vertical"
+     android:layout_width="wrap_content"
+     android:layout_height="fill_parent"
+-    android:background="#A0000000"
++    android:background="#d024214a"
+         >
+ 
+     <!-- lock icon and header message -->

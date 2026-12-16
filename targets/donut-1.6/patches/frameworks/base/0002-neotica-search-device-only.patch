@@ -1,0 +1,37 @@
+diff --git a/core/java/android/app/SearchDialog.java b/core/java/android/app/SearchDialog.java
+index 3e93ec7..6cb4d55 100644
+--- a/core/java/android/app/SearchDialog.java
++++ b/core/java/android/app/SearchDialog.java
+@@ -1133,6 +1133,16 @@ public class SearchDialog extends Dialog implements OnItemClickListener, OnItemS
+      *        or <code>null</code> if none.
+      */
+     protected void launchQuerySearch(int actionKey, String actionMsg)  {
++        if (mGlobalSearchMode && !hasWebSearchHandler()) {
++            // NeoticaOS: device-only search. There is no web search provider installed, so
++            // instead of firing a web search that nothing can handle, open the top on-device
++            // suggestion (app, contact, bookmark, music...) if there is one.
++            Cursor c = (mSuggestionsAdapter == null) ? null : mSuggestionsAdapter.getCursor();
++            if (c != null && c.getCount() > 0) {
++                launchSuggestion(0, actionKey, actionMsg);
++            }
++            return;
++        }
+         String query = mSearchAutoComplete.getText().toString();
+         String action = mGlobalSearchMode ? Intent.ACTION_WEB_SEARCH : Intent.ACTION_SEARCH;
+         Intent intent = createIntent(action, null, null, query, null,
+@@ -1140,6 +1150,15 @@ public class SearchDialog extends Dialog implements OnItemClickListener, OnItemS
+         launchIntent(intent);
+     }
+     
++    /**
++     * @return true if some activity is installed that can handle {@link Intent#ACTION_WEB_SEARCH}.
++     */
++    private boolean hasWebSearchHandler() {
++        Intent webSearch = new Intent(Intent.ACTION_WEB_SEARCH);
++        return getContext().getPackageManager().resolveActivity(webSearch,
++                PackageManager.MATCH_DEFAULT_ONLY) != null;
++    }
++
+     /**
+      * Launches an intent based on a suggestion.
+      * 
