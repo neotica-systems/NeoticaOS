@@ -214,7 +214,7 @@ index 4eb1b7e..08397af 100644
          android:layout_width="fill_parent" 
          android:layout_height="wrap_content"
 diff --git a/services/java/com/android/server/status/StatusBarService.java b/services/java/com/android/server/status/StatusBarService.java
-index b44168a..0ce5151 100644
+index b44168a..f332f47 100644
 --- a/services/java/com/android/server/status/StatusBarService.java
 +++ b/services/java/com/android/server/status/StatusBarService.java
 @@ -188,6 +188,7 @@ public class StatusBarService extends IStatusBar.Stub
@@ -233,7 +233,17 @@ index b44168a..0ce5151 100644
          mSpnLabel = (TextView)expanded.findViewById(R.id.spnLabel);
          mPlmnLabel = (TextView)expanded.findViewById(R.id.plmnLabel);
          mScrollView = (ScrollView)expanded.findViewById(R.id.scroll);
-@@ -949,6 +951,9 @@ public class StatusBarService extends IStatusBar.Stub
+@@ -341,6 +343,9 @@ public class StatusBarService extends IStatusBar.Stub
+         lp.windowAnimations = R.style.Animation_StatusBar;
+ 
+         WindowManagerImpl.getDefault().addView(view, lp);
++        if (mQuickToggles != null) {
++            mQuickToggles.systemReady();
++        }
+     }
+     
+     // ================================================================================
+@@ -949,6 +954,9 @@ public class StatusBarService extends IStatusBar.Stub
          panelSlightlyVisible(true);
          
          updateExpandedViewPos(EXPANDED_LEAVE_ALONE);
