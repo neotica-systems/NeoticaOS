@@ -1,0 +1,245 @@
+diff --git a/core/res/res/layout/status_bar_expanded.xml b/core/res/res/layout/status_bar_expanded.xml
+index 4eb1b7e..08397af 100644
+--- a/core/res/res/layout/status_bar_expanded.xml
++++ b/core/res/res/layout/status_bar_expanded.xml
+@@ -60,6 +60,19 @@
+                     android:paddingLeft="4dp"
+                     />
+         </LinearLayout>
++        <ImageView android:id="@+id/neoticaSettingsButton"
++            android:layout_width="36dip"
++            android:layout_height="36dip"
++            android:layout_gravity="center_vertical"
++            android:layout_marginTop="3dip"
++            android:layout_marginRight="4dip"
++            android:padding="6dip"
++            android:scaleType="centerInside"
++            android:clickable="true"
++            android:focusable="true"
++            android:background="@drawable/neotica_qs_btn_bg"
++            android:src="@drawable/neotica_ic_qs_settings"
++            />
+         <TextView android:id="@+id/clear_all_button"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+@@ -76,6 +89,190 @@
+             />
+     </LinearLayout>
+ 
++    <!-- NeoticaOS Quick Toggles bar: Wi-Fi | Sound | Brightness | Rotation -->
++    <LinearLayout android:id="@+id/neoticaQuickToggles"
++        android:layout_width="fill_parent"
++        android:layout_height="54dip"
++        android:orientation="horizontal"
++        android:background="#ff1f1c42"
++        >
++
++        <LinearLayout android:id="@+id/neoticaQsWifi"
++            android:layout_width="0dip"
++            android:layout_height="fill_parent"
++            android:layout_weight="1"
++            android:orientation="vertical"
++            android:gravity="center"
++            android:clickable="true"
++            android:focusable="true"
++            android:background="@drawable/neotica_qs_tile_bg"
++            >
++            <ImageView android:id="@+id/neoticaQsWifiIcon"
++                android:layout_width="22dip"
++                android:layout_height="22dip"
++                android:layout_marginTop="6dip"
++                android:scaleType="centerInside"
++                android:src="@drawable/neotica_ic_qs_wifi"
++                />
++            <TextView android:id="@+id/neoticaQsWifiLabel"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="2dip"
++                android:layout_marginBottom="4dip"
++                android:singleLine="true"
++                android:textSize="10sp"
++                android:textColor="#ff8c96c8"
++                android:text="@string/neotica_qs_wifi"
++                />
++            <View android:id="@+id/neoticaQsWifiInd"
++                android:layout_width="fill_parent"
++                android:layout_height="3dip"
++                android:layout_marginLeft="8dip"
++                android:layout_marginRight="8dip"
++                android:background="#33788acc"
++                />
++        </LinearLayout>
++
++        <View
++            android:layout_width="1dip"
++            android:layout_height="fill_parent"
++            android:layout_marginTop="10dip"
++            android:layout_marginBottom="10dip"
++            android:background="#33788acc"
++            />
++
++        <LinearLayout android:id="@+id/neoticaQsSound"
++            android:layout_width="0dip"
++            android:layout_height="fill_parent"
++            android:layout_weight="1"
++            android:orientation="vertical"
++            android:gravity="center"
++            android:clickable="true"
++            android:focusable="true"
++            android:background="@drawable/neotica_qs_tile_bg"
++            >
++            <ImageView android:id="@+id/neoticaQsSoundIcon"
++                android:layout_width="22dip"
++                android:layout_height="22dip"
++                android:layout_marginTop="6dip"
++                android:scaleType="centerInside"
++                android:src="@drawable/neotica_ic_qs_sound"
++                />
++            <TextView android:id="@+id/neoticaQsSoundLabel"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="2dip"
++                android:layout_marginBottom="4dip"
++                android:singleLine="true"
++                android:textSize="10sp"
++                android:textColor="#fff8f9ff"
++                android:text="@string/neotica_qs_sound"
++                />
++            <View android:id="@+id/neoticaQsSoundInd"
++                android:layout_width="fill_parent"
++                android:layout_height="3dip"
++                android:layout_marginLeft="8dip"
++                android:layout_marginRight="8dip"
++                android:background="#ff788acc"
++                />
++        </LinearLayout>
++
++        <View
++            android:layout_width="1dip"
++            android:layout_height="fill_parent"
++            android:layout_marginTop="10dip"
++            android:layout_marginBottom="10dip"
++            android:background="#33788acc"
++            />
++
++        <LinearLayout android:id="@+id/neoticaQsBrightness"
++            android:layout_width="0dip"
++            android:layout_height="fill_parent"
++            android:layout_weight="1"
++            android:orientation="vertical"
++            android:gravity="center"
++            android:clickable="true"
++            android:focusable="true"
++            android:background="@drawable/neotica_qs_tile_bg"
++            >
++            <ImageView android:id="@+id/neoticaQsBrightnessIcon"
++                android:layout_width="22dip"
++                android:layout_height="22dip"
++                android:layout_marginTop="6dip"
++                android:scaleType="centerInside"
++                android:src="@drawable/neotica_ic_qs_brightness"
++                />
++            <TextView android:id="@+id/neoticaQsBrightnessLabel"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="2dip"
++                android:layout_marginBottom="4dip"
++                android:singleLine="true"
++                android:textSize="10sp"
++                android:textColor="#fff8f9ff"
++                android:text="@string/neotica_qs_brightness_med"
++                />
++            <View android:id="@+id/neoticaQsBrightnessInd"
++                android:layout_width="fill_parent"
++                android:layout_height="3dip"
++                android:layout_marginLeft="8dip"
++                android:layout_marginRight="8dip"
++                android:background="#aa788acc"
++                />
++        </LinearLayout>
++
++        <View
++            android:layout_width="1dip"
++            android:layout_height="fill_parent"
++            android:layout_marginTop="10dip"
++            android:layout_marginBottom="10dip"
++            android:background="#33788acc"
++            />
++
++        <LinearLayout android:id="@+id/neoticaQsRotation"
++            android:layout_width="0dip"
++            android:layout_height="fill_parent"
++            android:layout_weight="1"
++            android:orientation="vertical"
++            android:gravity="center"
++            android:clickable="true"
++            android:focusable="true"
++            android:background="@drawable/neotica_qs_tile_bg"
++            >
++            <ImageView android:id="@+id/neoticaQsRotationIcon"
++                android:layout_width="22dip"
++                android:layout_height="22dip"
++                android:layout_marginTop="6dip"
++                android:scaleType="centerInside"
++                android:src="@drawable/neotica_ic_qs_rotation"
++                />
++            <TextView android:id="@+id/neoticaQsRotationLabel"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="2dip"
++                android:layout_marginBottom="4dip"
++                android:singleLine="true"
++                android:textSize="10sp"
++                android:textColor="#ff8c96c8"
++                android:text="@string/neotica_qs_rotation"
++                />
++            <View android:id="@+id/neoticaQsRotationInd"
++                android:layout_width="fill_parent"
++                android:layout_height="3dip"
++                android:layout_marginLeft="8dip"
++                android:layout_marginRight="8dip"
++                android:background="#33788acc"
++                />
++        </LinearLayout>
++
++    </LinearLayout>
++
++    <View
++        android:layout_width="fill_parent"
++        android:layout_height="1dip"
++        android:background="#ff3a3673"
++        />
++
+     <FrameLayout
+         android:layout_width="fill_parent" 
+         android:layout_height="wrap_content"
+diff --git a/services/java/com/android/server/status/StatusBarService.java b/services/java/com/android/server/status/StatusBarService.java
+index b44168a..0ce5151 100644
+--- a/services/java/com/android/server/status/StatusBarService.java
++++ b/services/java/com/android/server/status/StatusBarService.java
+@@ -188,6 +188,7 @@ public class StatusBarService extends IStatusBar.Stub
+     TextView mSpnLabel;
+     TextView mPlmnLabel;
+     TextView mClearButton;
++    NeoticaQuickToggles mQuickToggles;
+     CloseDragHandle mCloseView;
+     int[] mCloseLocation = new int[2];
+     boolean mExpanded;
+@@ -281,6 +282,7 @@ public class StatusBarService extends IStatusBar.Stub
+         mNoNotificationsTitle = (TextView)expanded.findViewById(R.id.noNotificationsTitle);
+         mClearButton = (TextView)expanded.findViewById(R.id.clear_all_button);
+         mClearButton.setOnClickListener(mClearButtonListener);
++        mQuickToggles = new NeoticaQuickToggles(context, this, expanded);
+         mSpnLabel = (TextView)expanded.findViewById(R.id.spnLabel);
+         mPlmnLabel = (TextView)expanded.findViewById(R.id.plmnLabel);
+         mScrollView = (ScrollView)expanded.findViewById(R.id.scroll);
+@@ -949,6 +951,9 @@ public class StatusBarService extends IStatusBar.Stub
+         panelSlightlyVisible(true);
+         
+         updateExpandedViewPos(EXPANDED_LEAVE_ALONE);
++        if (mQuickToggles != null) {
++            mQuickToggles.refresh();
++        }
+         mExpandedDialog.show();
+         mExpandedView.requestFocus(View.FOCUS_FORWARD);
+         mTrackingView.setVisibility(View.VISIBLE);

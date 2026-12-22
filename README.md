@@ -56,7 +56,7 @@ flowchart LR
 - **On-Device-Only Search (`targets/donut-1.6/patches/build/`, `frameworks/base/`, `packages/apps/GlobalSearch/`, `packages/apps/Launcher/`):**
   - Drops `GoogleSearch.apk` and removes Google web-search branding, suggestions, and settings; keeps `GlobalSearch.apk` for local search (apps, contacts, bookmarks, music) with a NeoticaOS-styled search widget (`Search this device`).
 - **SystemUI & Lockscreen (`targets/donut-1.6/patches/frameworks/base/`, `frameworks/policies/base/`, `targets/donut-1.6/overlay/`):**
-  - Restyles the status bar (periwinkle-tinted light bar for legibility with stock icons) and notification shade (indigo header, title bars, drag handle, and periwinkle-tinted rows).
+  - Restyles the status bar (periwinkle-tinted light bar for legibility with stock icons) and notification shade (indigo header with a **Settings** gear button, **Quick Toggles** strip for **Wi-Fi**, **Sound**, **Brightness**, and **Rotation**, title bars, drag handle, and periwinkle-tinted rows).
   - Redesigns the lockscreen with a translucent indigo wallpaper scrim, NeoticaOS wordmark, hero clock/date, charging/alarm info pills, a touch **Slide to unlock** emblem slider (with hardware Menu-key fallback), and retinted pattern/SIM unlock screens.
   - Regeneratable assets via `scripts/generate-systemui-assets.py`.
 - **Custom NeoticaOS Boot Animation (`targets/donut-1.6/patches/frameworks/base/`, `targets/donut-1.6/overlay/`):**

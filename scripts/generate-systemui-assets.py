@@ -192,6 +192,111 @@ def make_lock_wordmark(branding_dir, path, height=30):
     wm.save(path, optimize=True)
 
 
+def make_qs_icons(fw_dir, size=24):
+    """Generate crisp 8x-supersampled white monochrome icons for the notification shade quick toggles."""
+    ss = 8
+    S = size * ss
+    FG = (248, 249, 255, 255)
+    CLR = (0, 0, 0, 0)
+    cx = cy = S / 2.0
+
+    def new_canvas():
+        im = Image.new("RGBA", (S, S), CLR)
+        return im, ImageDraw.Draw(im)
+
+    def save_icon(im, name):
+        out = im.resize((size, size), Image.LANCZOS)
+        p = os.path.join(fw_dir, name)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        out.save(p, optimize=True)
+
+    # 1. Wi-Fi: 3 concentric upward arcs + bottom dot
+    im, dr = new_canvas()
+    by = S * 0.78
+    dot_r = S * 0.085
+    dr.ellipse([cx - dot_r, by - dot_r, cx + dot_r, by + dot_r], fill=FG)
+    sw = max(2, int(round(S * 0.085)))
+    for rad in (S * 0.25, S * 0.42, S * 0.59):
+        dr.arc([cx - rad, by - rad, cx + rad, by + rad], start=225, end=315, fill=FG, width=sw)
+    save_icon(im, "neotica_ic_qs_wifi.png")
+
+    # 2. Sound (normal): speaker cone + 2 sound waves
+    im, dr = new_canvas()
+    dr.polygon([
+        (S * 0.14, S * 0.39), (S * 0.31, S * 0.39),
+        (S * 0.50, S * 0.22), (S * 0.50, S * 0.78),
+        (S * 0.31, S * 0.61), (S * 0.14, S * 0.61),
+    ], fill=FG)
+    wsw = max(2, int(round(S * 0.075)))
+    for rad in (S * 0.17, S * 0.31):
+        dr.arc([S * 0.52 - rad, cy - rad, S * 0.52 + rad, cy + rad], start=310, end=50, fill=FG, width=wsw)
+    save_icon(im, "neotica_ic_qs_sound.png")
+
+    # 3. Vibrate: upright phone + vibration bars on left & right
+    im, dr = new_canvas()
+    px0, py0, px1, py1 = S * 0.34, S * 0.20, S * 0.66, S * 0.80
+    dr.rounded_rectangle([px0, py0, px1, py1], radius=S * 0.06, outline=FG, width=max(2, int(round(S * 0.075))))
+    vsw = max(2, int(round(S * 0.065)))
+    dr.line([(S * 0.23, S * 0.30), (S * 0.23, S * 0.70)], fill=FG, width=vsw)
+    dr.line([(S * 0.13, S * 0.38), (S * 0.13, S * 0.62)], fill=FG, width=vsw)
+    dr.line([(S * 0.77, S * 0.30), (S * 0.77, S * 0.70)], fill=FG, width=vsw)
+    dr.line([(S * 0.87, S * 0.38), (S * 0.87, S * 0.62)], fill=FG, width=vsw)
+    save_icon(im, "neotica_ic_qs_vibrate.png")
+
+    # 4. Silent: speaker cone + X / diagonal slash
+    im, dr = new_canvas()
+    dr.polygon([
+        (S * 0.14, S * 0.39), (S * 0.31, S * 0.39),
+        (S * 0.50, S * 0.22), (S * 0.50, S * 0.78),
+        (S * 0.31, S * 0.61), (S * 0.14, S * 0.61),
+    ], fill=FG)
+    xsw = max(2, int(round(S * 0.08)))
+    dr.line([(S * 0.61, S * 0.38), (S * 0.85, S * 0.62)], fill=FG, width=xsw)
+    dr.line([(S * 0.85, S * 0.38), (S * 0.61, S * 0.62)], fill=FG, width=xsw)
+    save_icon(im, "neotica_ic_qs_silent.png")
+
+    # 5. Brightness: sun disc + 8 rays
+    im, dr = new_canvas()
+    sr = S * 0.19
+    dr.ellipse([cx - sr, cy - sr, cx + sr, cy + sr], fill=FG)
+    rsw = max(2, int(round(S * 0.08)))
+    for i in range(8):
+        ang = i * math.pi / 4.0
+        x0 = cx + S * 0.28 * math.cos(ang)
+        y0 = cy + S * 0.28 * math.sin(ang)
+        x1 = cx + S * 0.41 * math.cos(ang)
+        y1 = cy + S * 0.41 * math.sin(ang)
+        dr.line([(x0, y0), (x1, y1)], fill=FG, width=rsw)
+    save_icon(im, "neotica_ic_qs_brightness.png")
+
+    # 6. Auto-Rotation: two opposing curved arrows
+    im, dr = new_canvas()
+    rr = S * 0.33
+    rsw = max(2, int(round(S * 0.085)))
+    dr.arc([cx - rr, cy - rr, cx + rr, cy + rr], start=210, end=350, fill=FG, width=rsw)
+    dr.arc([cx - rr, cy - rr, cx + rr, cy + rr], start=30, end=170, fill=FG, width=rsw)
+    # Arrowheads at ~350 deg (right-top) and ~170 deg (left-bottom)
+    dr.polygon([(S * 0.84, S * 0.46), (S * 0.68, S * 0.34), (S * 0.88, S * 0.26)], fill=FG)
+    dr.polygon([(S * 0.16, S * 0.54), (S * 0.32, S * 0.66), (S * 0.12, S * 0.74)], fill=FG)
+    save_icon(im, "neotica_ic_qs_rotation.png")
+
+    # 7. Settings gear (clean 8-tooth gear for shade header)
+    im, dr = new_canvas()
+    pts = []
+    teeth = 8
+    r_out, r_in = S * 0.42, S * 0.30
+    for i in range(teeth * 2):
+        a0 = (i * math.pi / teeth) - 0.14
+        a1 = (i * math.pi / teeth) + 0.14
+        r = r_out if i % 2 == 0 else r_in
+        pts.append((cx + r * math.cos(a0), cy + r * math.sin(a0)))
+        pts.append((cx + r * math.cos(a1), cy + r * math.sin(a1)))
+    dr.polygon(pts, fill=FG)
+    hr = S * 0.15
+    dr.ellipse([cx - hr, cy - hr, cx + hr, cy + hr], fill=CLR)
+    save_icon(im, "neotica_ic_qs_settings.png")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--aosp", required=True, help="pristine android-1.6_r2 source tree")
@@ -234,6 +339,9 @@ def main():
     for name in ("status_bar_item_background_normal", "status_bar_item_background_pressed",
                  "status_bar_item_background_focus", "status_bar_item_app_background_normal"):
         recolor(S(fw + "/" + name + ".9.png"), D(fw + "/" + name + ".9.png"), item, nine_patch=True)
+
+    # --- quick toggles icons (notification shade)
+    make_qs_icons(D(fw))
 
     # --- lockscreen brand assets
     make_lock_emblem(branding, D(fw + "/neotica_lock_emblem.png"))

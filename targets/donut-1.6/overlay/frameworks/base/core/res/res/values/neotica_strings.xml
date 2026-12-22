@@ -2,4 +2,14 @@
 <resources>
     <!-- NeoticaOS lockscreen slider label -->
     <string name="neotica_slide_to_unlock">Slide to unlock »</string>
+
+    <!-- NeoticaOS notification shade quick toggles -->
+    <string name="neotica_qs_wifi">Wi-Fi</string>
+    <string name="neotica_qs_sound">Sound</string>
+    <string name="neotica_qs_vibrate">Vibrate</string>
+    <string name="neotica_qs_silent">Silent</string>
+    <string name="neotica_qs_brightness_low">Low</string>
+    <string name="neotica_qs_brightness_med">Med</string>
+    <string name="neotica_qs_brightness_high">High</string>
+    <string name="neotica_qs_rotation">Rotate</string>
 </resources>
