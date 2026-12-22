@@ -57,6 +57,33 @@ Generated binary assets live in `targets/donut-1.6/overlay/` and are reproducibl
 
 ---
 
+## Pre-Installed System Apps & Ecosystem SSO
+
+Binary APKs are **never committed to git**. Instead, Neotica ecosystem apps are downloaded and SHA-256 verified at build time, then copied into `/system/app/`.
+
+### Included Neotica Ecosystem Apps (`/system/app/`)
+| APK | Upstream Repo | Purpose & OS Integration |
+| --- | --- | --- |
+| `NeoticaSetup.apk` | `neotica-systems/NeoticaSetup` | Replaces AOSP's `SdkSetup.apk`. First-boot Setup Wizard & Neotica Account onboarding (`id.neotica.setup`). Exposes `NeoticaAccountProvider` (`content://id.neotica.setup.account/{profile,session}`, permission `id.neotica.permission.READ_NEOTICA_ACCOUNT`) for ecosystem-wide SSO. |
+| `HoloMarket.apk` | `neotica/HoloMarket` | Retro app store. Pinned on the default homescreen dock (`Phone \| Contacts \| Browser \| HoloMarket` via `Launcher/0001`). Reads Neotica SSO from `NeoticaAccountProvider`. |
+| `Neoverse.apk` | `neotica/Neoverse` | Community/social client (`NeoverseLegacy`). Reads Neotica SSO from `NeoticaAccountProvider`. |
+
+### Settings & Global Sign-Out Integration
+- `targets/donut-1.6/patches/packages/apps/Settings/0002-neotica-account-settings.patch` adds a top-level **Neotica Account** screen (`id.neotica.settings.ACCOUNT_SETTINGS`) in Settings.
+- It reads account state from `NeoticaAccountProvider`, launches `id.neotica.setup/.ui.SetupWizardActivity` to sign in or switch accounts, and broadcasts `id.neotica.action.ACCOUNT_SIGNED_OUT` on sign-out so ecosystem apps clear their local sessions.
+
+### How to Add or Update a Prebuilt System App
+1. **Pin version, release URL, and SHA-256** in `targets/donut-1.6/target.env` (`<APP>_VERSION`, `<APP>_APK_URL`, `<APP>_APK_SHA256`).
+2. **Stage in `scripts/fetch-prebuilt-apps.sh`** — calls `fetch_prebuilt_apk` to download, verify SHA-256, and copy into `<aosp>/vendor/neotica/prebuilt/<App>.apk`. Local builds can skip download with `<APP>_APK_PATH=/path/to/app.apk` (`HOLOMARKET_APK_PATH`, `NEOVERSE_APK_PATH`, `NEOTICASETUP_APK_PATH`).
+3. **Copy into `/system/app/`** via `PRODUCT_COPY_FILES` in `targets/donut-1.6/vendor/neotica/products/neotica_donut.mk`.
+4. **Assert presence in `scripts/pack-firmware.sh`** so CI fails if the APK is missing from `$PRODUCT_OUT/system/app/`.
+
+### Stripped vs. Kept AOSP System Apps
+- **Omitted / stripped:** `SdkSetup.apk` (omitted by inheriting `core.mk` instead of `sdk.mk`), `GoogleSearch.apk` (removed via `build/0003`), and SDK test clutter (`ApiDemos`, `Development`, `CustomLocale`, `GestureBuilder`, `gpstest`, `GPSEnable`, `SoftKeyboard`).
+- **Kept & customized:** `GlobalSearch.apk` (pinned in `neotica_donut.mk` for on-device-only search), `Launcher.apk`, `Settings.apk`, and `Browser.apk` (custom NeoticaOS icon).
+
+---
+
 ## Android 1.6 (Donut) Gotchas & Design Constraints
 
 1. **Java 1.5 source level:** OpenJDK 6 compiles AOSP 1.6 with `-source 1.5 -target 1.5`.
