@@ -29,7 +29,6 @@ import android.media.AudioManager;
 import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.IHardwareService;
-import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.provider.Settings;
 import android.util.Log;
@@ -43,6 +42,11 @@ import android.widget.TextView;
  * Wires the header Settings gear button plus four quick-toggle tiles:
  * Wi-Fi, Sound (Ring / Vibrate / Silent), Brightness (Low / Med / High),
  * and Auto-Rotation. Long-pressing any tile opens its Settings screen.
+ *
+ * Note: StatusBarService is constructed BEFORE ConnectivityService (wifi) and
+ * AudioService (audio) in SystemServer. The constructor therefore only binds
+ * views and listeners; receiver/observer registration and initial state refresh
+ * are deferred to {@link #systemReady()}.
  */
 class NeoticaQuickToggles {
     private static final String TAG = "NeoticaQuickToggles";
@@ -82,6 +86,8 @@ class NeoticaQuickToggles {
     private final ImageView mRotateIcon;
     private final TextView mRotateLabel;
     private final View mRotateInd;
+
+    private boolean mReady = false;
 
     NeoticaQuickToggles(Context context, StatusBarService service, View expanded) {
         mContext = context;
@@ -167,21 +173,33 @@ class NeoticaQuickToggles {
                 }
             });
         }
+    }
 
-        // Listen for live state changes
-        IntentFilter filter = new IntentFilter();
-        filter.addAction(WifiManager.WIFI_STATE_CHANGED_ACTION);
-        filter.addAction(AudioManager.RINGER_MODE_CHANGED_ACTION);
-        mContext.registerReceiver(mReceiver, filter);
+    /**
+     * Called from {@link StatusBarService#systemReady()} once ConnectivityService,
+     * AudioService, and all other system services have registered with ServiceManager.
+     */
+    void systemReady() {
+        if (mReady) {
+            return;
+        }
+        mReady = true;
+        try {
+            IntentFilter filter = new IntentFilter();
+            filter.addAction(WifiManager.WIFI_STATE_CHANGED_ACTION);
+            filter.addAction(AudioManager.RINGER_MODE_CHANGED_ACTION);
+            mContext.registerReceiver(mReceiver, filter);
 
-        ContentResolver cr = mContext.getContentResolver();
-        cr.registerContentObserver(
-                Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS),
-                false, mSettingsObserver);
-        cr.registerContentObserver(
-                Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION),
-                false, mSettingsObserver);
-
+            ContentResolver cr = mContext.getContentResolver();
+            cr.registerContentObserver(
+                    Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS),
+                    false, mSettingsObserver);
+            cr.registerContentObserver(
+                    Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION),
+                    false, mSettingsObserver);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to register quick-toggle observers", t);
+        }
         refresh();
     }
 
@@ -200,10 +218,29 @@ class NeoticaQuickToggles {
     };
 
     void refresh() {
+        if (!mReady) {
+            return;
+        }
         refreshWifi();
         refreshSound();
         refreshBrightness();
         refreshRotation();
+    }
+
+    private WifiManager getWifiManager() {
+        // Avoid calling getSystemService(WIFI_SERVICE) if the binder service is absent,
+        // because ApplicationContext caches sWifiManager statically on first call.
+        if (ServiceManager.getService(Context.WIFI_SERVICE) == null) {
+            return null;
+        }
+        return (WifiManager) mContext.getSystemService(Context.WIFI_SERVICE);
+    }
+
+    private AudioManager getAudioManager() {
+        if (ServiceManager.getService(Context.AUDIO_SERVICE) == null) {
+            return null;
+        }
+        return (AudioManager) mContext.getSystemService(Context.AUDIO_SERVICE);
     }
 
     private void launchSettings(String action) {
@@ -213,6 +250,8 @@ class NeoticaQuickToggles {
             mContext.startActivity(intent);
         } catch (ActivityNotFoundException e) {
             Log.w(TAG, "Unable to launch settings action: " + action, e);
+        } catch (Throwable t) {
+            Log.w(TAG, "Error launching settings action: " + action, t);
         }
         mService.performCollapse();
     }
@@ -220,75 +259,89 @@ class NeoticaQuickToggles {
     // ------------------------------------------------------------------ Wi-Fi
 
     private void toggleWifi() {
-        WifiManager wm = (WifiManager) mContext.getSystemService(Context.WIFI_SERVICE);
-        if (wm == null) {
-            launchSettings(Settings.ACTION_WIFI_SETTINGS);
-            return;
-        }
-        int state = wm.getWifiState();
-        boolean enable = (state != WifiManager.WIFI_STATE_ENABLED
-                && state != WifiManager.WIFI_STATE_ENABLING);
         try {
+            WifiManager wm = getWifiManager();
+            if (wm == null) {
+                launchSettings(Settings.ACTION_WIFI_SETTINGS);
+                return;
+            }
+            int state = wm.getWifiState();
+            boolean enable = (state != WifiManager.WIFI_STATE_ENABLED
+                    && state != WifiManager.WIFI_STATE_ENABLING);
             if (!wm.setWifiEnabled(enable)) {
                 // On emulator/Goldfish without a Wi-Fi HAL, fall back to Wireless Settings
                 launchSettings(Settings.ACTION_WIRELESS_SETTINGS);
                 return;
             }
-        } catch (Exception e) {
-            Log.w(TAG, "Wi-Fi toggle unavailable", e);
+        } catch (Throwable t) {
+            Log.w(TAG, "Wi-Fi toggle unavailable", t);
+            launchSettings(Settings.ACTION_WIRELESS_SETTINGS);
+            return;
         }
         refreshWifi();
     }
 
     private void refreshWifi() {
         if (mWifiIcon == null) return;
-        WifiManager wm = (WifiManager) mContext.getSystemService(Context.WIFI_SERVICE);
-        int state = (wm != null) ? wm.getWifiState() : WifiManager.WIFI_STATE_DISABLED;
-        boolean on = (state == WifiManager.WIFI_STATE_ENABLED
-                || state == WifiManager.WIFI_STATE_ENABLING);
-        mWifiIcon.setAlpha(on ? ALPHA_ON : ALPHA_OFF);
-        mWifiLabel.setTextColor(on ? COLOR_TEXT_ON : COLOR_TEXT_OFF);
-        mWifiInd.setBackgroundColor(on ? COLOR_IND_ON : COLOR_IND_OFF);
+        try {
+            WifiManager wm = getWifiManager();
+            int state = (wm != null) ? wm.getWifiState() : WifiManager.WIFI_STATE_DISABLED;
+            boolean on = (state == WifiManager.WIFI_STATE_ENABLED
+                    || state == WifiManager.WIFI_STATE_ENABLING);
+            mWifiIcon.setAlpha(on ? ALPHA_ON : ALPHA_OFF);
+            mWifiLabel.setTextColor(on ? COLOR_TEXT_ON : COLOR_TEXT_OFF);
+            mWifiInd.setBackgroundColor(on ? COLOR_IND_ON : COLOR_IND_OFF);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to refresh Wi-Fi state", t);
+        }
     }
 
     // ------------------------------------------------------------------ Sound
 
     private void cycleSound() {
-        AudioManager am = (AudioManager) mContext.getSystemService(Context.AUDIO_SERVICE);
-        if (am == null) return;
-        int mode = am.getRingerMode();
-        if (mode == AudioManager.RINGER_MODE_NORMAL) {
-            am.setRingerMode(AudioManager.RINGER_MODE_VIBRATE);
-        } else if (mode == AudioManager.RINGER_MODE_VIBRATE) {
-            am.setRingerMode(AudioManager.RINGER_MODE_SILENT);
-        } else {
-            am.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
+        try {
+            AudioManager am = getAudioManager();
+            if (am == null) return;
+            int mode = am.getRingerMode();
+            if (mode == AudioManager.RINGER_MODE_NORMAL) {
+                am.setRingerMode(AudioManager.RINGER_MODE_VIBRATE);
+            } else if (mode == AudioManager.RINGER_MODE_VIBRATE) {
+                am.setRingerMode(AudioManager.RINGER_MODE_SILENT);
+            } else {
+                am.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to cycle sound mode", t);
         }
         refreshSound();
     }
 
     private void refreshSound() {
         if (mSoundIcon == null) return;
-        AudioManager am = (AudioManager) mContext.getSystemService(Context.AUDIO_SERVICE);
-        int mode = (am != null) ? am.getRingerMode() : AudioManager.RINGER_MODE_NORMAL;
-        if (mode == AudioManager.RINGER_MODE_SILENT) {
-            mSoundIcon.setImageResource(R.drawable.neotica_ic_qs_silent);
-            mSoundIcon.setAlpha(ALPHA_OFF);
-            mSoundLabel.setText(R.string.neotica_qs_silent);
-            mSoundLabel.setTextColor(COLOR_TEXT_OFF);
-            mSoundInd.setBackgroundColor(COLOR_IND_OFF);
-        } else if (mode == AudioManager.RINGER_MODE_VIBRATE) {
-            mSoundIcon.setImageResource(R.drawable.neotica_ic_qs_vibrate);
-            mSoundIcon.setAlpha(ALPHA_ON);
-            mSoundLabel.setText(R.string.neotica_qs_vibrate);
-            mSoundLabel.setTextColor(COLOR_TEXT_ON);
-            mSoundInd.setBackgroundColor(COLOR_IND_BRIGHT);
-        } else {
-            mSoundIcon.setImageResource(R.drawable.neotica_ic_qs_sound);
-            mSoundIcon.setAlpha(ALPHA_ON);
-            mSoundLabel.setText(R.string.neotica_qs_sound);
-            mSoundLabel.setTextColor(COLOR_TEXT_ON);
-            mSoundInd.setBackgroundColor(COLOR_IND_ON);
+        try {
+            AudioManager am = getAudioManager();
+            int mode = (am != null) ? am.getRingerMode() : AudioManager.RINGER_MODE_NORMAL;
+            if (mode == AudioManager.RINGER_MODE_SILENT) {
+                mSoundIcon.setImageResource(R.drawable.neotica_ic_qs_silent);
+                mSoundIcon.setAlpha(ALPHA_OFF);
+                mSoundLabel.setText(R.string.neotica_qs_silent);
+                mSoundLabel.setTextColor(COLOR_TEXT_OFF);
+                mSoundInd.setBackgroundColor(COLOR_IND_OFF);
+            } else if (mode == AudioManager.RINGER_MODE_VIBRATE) {
+                mSoundIcon.setImageResource(R.drawable.neotica_ic_qs_vibrate);
+                mSoundIcon.setAlpha(ALPHA_ON);
+                mSoundLabel.setText(R.string.neotica_qs_vibrate);
+                mSoundLabel.setTextColor(COLOR_TEXT_ON);
+                mSoundInd.setBackgroundColor(COLOR_IND_BRIGHT);
+            } else {
+                mSoundIcon.setImageResource(R.drawable.neotica_ic_qs_sound);
+                mSoundIcon.setAlpha(ALPHA_ON);
+                mSoundLabel.setText(R.string.neotica_qs_sound);
+                mSoundLabel.setTextColor(COLOR_TEXT_ON);
+                mSoundInd.setBackgroundColor(COLOR_IND_ON);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to refresh sound state", t);
         }
     }
 
@@ -300,47 +353,51 @@ class NeoticaQuickToggles {
     }
 
     private void cycleBrightness() {
-        int cur = getBrightness();
-        int next;
-        if (cur < 90) {
-            next = BRIGHTNESS_MED;
-        } else if (cur < 200) {
-            next = BRIGHTNESS_HIGH;
-        } else {
-            next = BRIGHTNESS_LOW;
-        }
-        Settings.System.putInt(mContext.getContentResolver(),
-                Settings.System.SCREEN_BRIGHTNESS, next);
         try {
+            int cur = getBrightness();
+            int next;
+            if (cur < 90) {
+                next = BRIGHTNESS_MED;
+            } else if (cur < 200) {
+                next = BRIGHTNESS_HIGH;
+            } else {
+                next = BRIGHTNESS_LOW;
+            }
+            Settings.System.putInt(mContext.getContentResolver(),
+                    Settings.System.SCREEN_BRIGHTNESS, next);
             IHardwareService hw = IHardwareService.Stub.asInterface(
                     ServiceManager.getService("hardware"));
             if (hw != null) {
                 hw.setBacklights(next);
             }
-        } catch (RemoteException e) {
-            Log.w(TAG, "Unable to set screen backlight", e);
+        } catch (Throwable t) {
+            Log.w(TAG, "Unable to set screen backlight", t);
         }
         refreshBrightness();
     }
 
     private void refreshBrightness() {
         if (mBrightIcon == null) return;
-        int cur = getBrightness();
-        if (cur < 90) {
-            mBrightIcon.setAlpha(155);
-            mBrightLabel.setText(R.string.neotica_qs_brightness_low);
-            mBrightLabel.setTextColor(COLOR_TEXT_OFF);
-            mBrightInd.setBackgroundColor(COLOR_IND_DIM);
-        } else if (cur < 200) {
-            mBrightIcon.setAlpha(215);
-            mBrightLabel.setText(R.string.neotica_qs_brightness_med);
-            mBrightLabel.setTextColor(COLOR_TEXT_ON);
-            mBrightInd.setBackgroundColor(COLOR_IND_MID);
-        } else {
-            mBrightIcon.setAlpha(ALPHA_ON);
-            mBrightLabel.setText(R.string.neotica_qs_brightness_high);
-            mBrightLabel.setTextColor(COLOR_TEXT_ON);
-            mBrightInd.setBackgroundColor(COLOR_IND_BRIGHT);
+        try {
+            int cur = getBrightness();
+            if (cur < 90) {
+                mBrightIcon.setAlpha(155);
+                mBrightLabel.setText(R.string.neotica_qs_brightness_low);
+                mBrightLabel.setTextColor(COLOR_TEXT_OFF);
+                mBrightInd.setBackgroundColor(COLOR_IND_DIM);
+            } else if (cur < 200) {
+                mBrightIcon.setAlpha(215);
+                mBrightLabel.setText(R.string.neotica_qs_brightness_med);
+                mBrightLabel.setTextColor(COLOR_TEXT_ON);
+                mBrightInd.setBackgroundColor(COLOR_IND_MID);
+            } else {
+                mBrightIcon.setAlpha(ALPHA_ON);
+                mBrightLabel.setText(R.string.neotica_qs_brightness_high);
+                mBrightLabel.setTextColor(COLOR_TEXT_ON);
+                mBrightInd.setBackgroundColor(COLOR_IND_BRIGHT);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to refresh brightness state", t);
         }
     }
 
@@ -352,17 +409,25 @@ class NeoticaQuickToggles {
     }
 
     private void toggleRotation() {
-        boolean next = !isRotationEnabled();
-        Settings.System.putInt(mContext.getContentResolver(),
-                Settings.System.ACCELEROMETER_ROTATION, next ? 1 : 0);
+        try {
+            boolean next = !isRotationEnabled();
+            Settings.System.putInt(mContext.getContentResolver(),
+                    Settings.System.ACCELEROMETER_ROTATION, next ? 1 : 0);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to toggle rotation", t);
+        }
         refreshRotation();
     }
 
     private void refreshRotation() {
         if (mRotateIcon == null) return;
-        boolean on = isRotationEnabled();
-        mRotateIcon.setAlpha(on ? ALPHA_ON : ALPHA_OFF);
-        mRotateLabel.setTextColor(on ? COLOR_TEXT_ON : COLOR_TEXT_OFF);
-        mRotateInd.setBackgroundColor(on ? COLOR_IND_ON : COLOR_IND_OFF);
+        try {
+            boolean on = isRotationEnabled();
+            mRotateIcon.setAlpha(on ? ALPHA_ON : ALPHA_OFF);
+            mRotateLabel.setTextColor(on ? COLOR_TEXT_ON : COLOR_TEXT_OFF);
+            mRotateInd.setBackgroundColor(on ? COLOR_IND_ON : COLOR_IND_OFF);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to refresh rotation state", t);
+        }
     }
 }
