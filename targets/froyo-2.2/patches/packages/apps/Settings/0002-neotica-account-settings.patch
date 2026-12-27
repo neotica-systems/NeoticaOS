@@ -323,7 +323,7 @@ index 0000000..eb547ba
 +    }
 +}
 diff --git a/src/com/android/settings/Settings.java b/src/com/android/settings/Settings.java
-index fd87fa6..6a53ee9 100644
+index fd87fa6..9fed04c 100644
 --- a/src/com/android/settings/Settings.java
 +++ b/src/com/android/settings/Settings.java
 @@ -28,6 +28,7 @@ public class Settings extends PreferenceActivity {
@@ -334,13 +334,18 @@ index fd87fa6..6a53ee9 100644
      
      @Override
      protected void onCreate(Bundle savedInstanceState) {
-@@ -50,6 +51,10 @@ public class Settings extends PreferenceActivity {
+@@ -50,6 +51,15 @@ public class Settings extends PreferenceActivity {
      protected void onResume() {
          super.onResume();
          findPreference(KEY_CALL_SETTINGS).setEnabled(!AirplaneModeEnabler.isAirplaneModeOn(this));
-+        Preference neoticaPref = findPreference(KEY_NEOTICA_ACCOUNT);
-+        if (neoticaPref != null) {
-+            neoticaPref.setSummary(NeoticaAccountSettings.getSummaryForSettings(this));
++        Preference accountPref = findPreference(KEY_NEOTICA_ACCOUNT);
++        if (accountPref != null) {
++            String user = NeoticaAccountSettings.resolveAccountUsername(this);
++            if (user != null && user.length() > 0) {
++                accountPref.setSummary(getString(R.string.neotica_account_signed_in_as, user));
++            } else {
++                accountPref.setSummary(R.string.neotica_account_not_signed_in);
++            }
 +        }
      }
  
