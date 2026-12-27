@@ -1,0 +1,69 @@
+diff --git a/res/xml/default_workspace.xml b/res/xml/default_workspace.xml
+index 30c542a..9b6187f 100644
+--- a/res/xml/default_workspace.xml
++++ b/res/xml/default_workspace.xml
+@@ -18,29 +18,33 @@
+     <!--  Far-left screen [0] -->
+ 
+     <!--  Left screen [1] -->
+-    <appwidget
+-        launcher:packageName="com.google.android.apps.genie.geniewidget"
+-        launcher:className="com.google.android.apps.genie.geniewidget.miniwidget.MiniWidgetProvider"
+-        launcher:screen="1"
+-        launcher:x="0"
+-        launcher:y="0"
+-        launcher:spanX="4"
+-        launcher:spanY="1" />
+-        
++
+     <!--  Middle screen [2] -->
+     <search
+         launcher:screen="2"
+         launcher:x="0"
+         launcher:y="0" />
+ 
+-    <appwidget
+-        launcher:packageName="com.android.protips"
+-        launcher:className="com.android.protips.ProtipWidget"
++    <favorite
++        launcher:packageName="com.android.browser"
++        launcher:className="com.android.browser.BrowserActivity"
+         launcher:screen="2"
+         launcher:x="0"
+-        launcher:y="1"
+-        launcher:spanX="4"
+-        launcher:spanY="1" />
++        launcher:y="3" />
++
++    <favorite
++        launcher:packageName="id.neotica.holomarket"
++        launcher:className="id.neotica.holomarket.feature.home.ui.MainActivity"
++        launcher:screen="2"
++        launcher:x="1"
++        launcher:y="3" />
++
++    <favorite
++        launcher:packageName="com.android.settings"
++        launcher:className="com.android.settings.Settings"
++        launcher:screen="2"
++        launcher:x="2"
++        launcher:y="3" />
+ 
+     <!--  Right screen [3] -->
+     <appwidget
+@@ -52,15 +56,6 @@
+         launcher:spanX="4"
+         launcher:spanY="1" />
+ 
+-    <appwidget
+-        launcher:packageName="com.android.vending"
+-        launcher:className="com.android.vending.MarketWidgetProvider"
+-        launcher:screen="3"
+-        launcher:x="1"
+-        launcher:y="1"
+-        launcher:spanX="2"
+-        launcher:spanY="2" />
+-
+     <!--  Far-right screen [4] -->
+ 
+ </favorites>

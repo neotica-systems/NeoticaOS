@@ -1,0 +1,13 @@
+diff --git a/apps/Development/Android.mk b/apps/Development/Android.mk
+index 1cef548..54593e4 100644
+--- a/apps/Development/Android.mk
++++ b/apps/Development/Android.mk
+@@ -1,7 +1,7 @@
+ LOCAL_PATH:= $(call my-dir)
+ include $(CLEAR_VARS)
+ 
+-LOCAL_MODULE_TAGS := eng
++LOCAL_MODULE_TAGS := optional
+ 
+ LOCAL_JAVA_LIBRARIES := android.test.runner
+ 
