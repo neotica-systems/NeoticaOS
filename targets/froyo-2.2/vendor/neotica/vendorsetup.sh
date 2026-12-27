@@ -1,0 +1,3 @@
+add_lunch_combo neotica_froyo-eng
+add_lunch_combo neotica_froyo-userdebug
+add_lunch_combo neotica_froyo-user

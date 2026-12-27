@@ -147,16 +147,17 @@ for stripped_apk in ApiDemos.apk Development.apk CustomLocale.apk GestureBuilder
     fi
 done
 
-# Verify device-only search: local GlobalSearch stays, Google web search is dropped
-if [ ! -f "$PRODUCT_OUT/system/app/GlobalSearch.apk" ]; then
-    echo "ERROR: Expected on-device search missing at $PRODUCT_OUT/system/app/GlobalSearch.apk" >&2
+# Verify device-only search: local search app stays, Google web search is dropped
+SEARCH_APK="${EXPECTED_SEARCH_APK:-GlobalSearch.apk}"
+if [ ! -f "$PRODUCT_OUT/system/app/$SEARCH_APK" ]; then
+    echo "ERROR: Expected on-device search missing at $PRODUCT_OUT/system/app/$SEARCH_APK" >&2
     exit 1
 fi
 if [ -f "$PRODUCT_OUT/system/app/GoogleSearch.apk" ]; then
     echo "ERROR: GoogleSearch.apk must not be present (NeoticaOS search is on-device only): $PRODUCT_OUT/system/app/GoogleSearch.apk" >&2
     exit 1
 fi
-echo "Verified device-only search (GlobalSearch.apk present, GoogleSearch.apk absent)"
+echo "Verified device-only search ($SEARCH_APK present, GoogleSearch.apk absent)"
 
 echo "=== Packaging standalone NeoticaOS ${TARGET_ANDROID_VERSION} (${TARGET_CODENAME}) firmware bundle (${VERSION}) ==="
 mkdir -p "$DIST_DIR"

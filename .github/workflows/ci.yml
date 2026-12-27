@@ -23,6 +23,7 @@ on:
         default: "donut-1.6"
         options:
           - donut-1.6
+          - froyo-2.2
       build_variant:
         description: "AOSP build variant"
         type: choice
@@ -110,6 +111,67 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: neoticaos-donut-1.6-ci
+          path: |
+            dist/NeoticaOS-*-firmware-*.tar.gz
+            dist/build.prop
+            dist/SHA256SUMS.txt
+          retention-days: 14
+
+  build-froyo-2-2:
+    name: Build & verify froyo-2.2 firmware
+    needs: [ validate ]
+    if: github.event_name != 'workflow_dispatch' || inputs.target == 'froyo-2.2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Free disk space on runner
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build legacy AOSP Docker toolchain
+        uses: docker/build-push-action@v7
+        with:
+          context: toolchains/aosp-legacy-ubuntu1404
+          file: toolchains/aosp-legacy-ubuntu1404/Dockerfile
+          tags: neotica-aosp-legacy:latest
+          load: true
+          cache-from: type=gha,scope=neotica-aosp-legacy
+          cache-to: type=gha,scope=neotica-aosp-legacy,mode=max
+
+      - name: Build & verify froyo-2.2 firmware
+        env:
+          SKIP_DOCKER_BUILD: "1"
+          DOCKER_IMAGE: neotica-aosp-legacy:latest
+          AOSP_DIR: ${{ runner.temp }}/aosp-froyo
+          DIST_DIR: ${{ github.workspace }}/dist
+          NEOTICA_VERSION: "0.0.0-ci.${{ github.run_number }}"
+          BUILD_VARIANT: ${{ inputs.build_variant || 'eng' }}
+          SYNC_JOBS: "8"
+        run: ./scripts/build-firmware.sh froyo-2.2
+
+      - name: Verify build.prop branding
+        run: |
+          PROP="dist/build.prop"
+          echo "=== Generated /system/build.prop ==="
+          cat "$PROP"
+          grep -q '^ro.product.brand=Neotica$' "$PROP"
+          grep -q '^ro.product.manufacturer=Neotica$' "$PROP"
+          grep -q '^ro.product.model=Neotica MiniDroid 2.2$' "$PROP"
+          grep -q '^ro.neotica.os=NeoticaOS$' "$PROP"
+          grep -q '^ro.neotica.version=NeoticaOS 2.2' "$PROP"
+          grep -q '^ro.neotica.ecosystem=Neotica Retro Ecosystem$' "$PROP"
+
+      - name: Upload CI firmware artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: neoticaos-froyo-2.2-ci
           path: |
             dist/NeoticaOS-*-firmware-*.tar.gz
             dist/build.prop

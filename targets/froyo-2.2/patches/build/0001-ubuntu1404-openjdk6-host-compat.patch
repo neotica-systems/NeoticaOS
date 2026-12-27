@@ -1,0 +1,67 @@
+diff --git a/core/combo/HOST_linux-x86.mk b/core/combo/HOST_linux-x86.mk
+index 26052d6..a023484 100644
+--- a/core/combo/HOST_linux-x86.mk
++++ b/core/combo/HOST_linux-x86.mk
+@@ -38,3 +38,5 @@ HOST_GLOBAL_CFLAGS += \
+ 	-include $(call select-android-config-h,linux-x86)
+ 
+ HOST_NO_UNDEFINED_LDFLAGS := -Wl,--no-undefined
++HOST_GLOBAL_LDFLAGS += -Wl,--no-as-needed -Wl,--copy-dt-needed-entries
++HOST_GLOBAL_LDLIBS += -lpthread -ldl -lrt
+diff --git a/core/combo/javac.mk b/core/combo/javac.mk
+index d4c04e7..a5b12c6 100644
+--- a/core/combo/javac.mk
++++ b/core/combo/javac.mk
+@@ -12,7 +12,7 @@ ifeq ($(HOST_OS), windows)
+     COMMON_JAVAC := development/host/windows/prebuilt/javawrap.exe -J-Xmx256m \
+         -target 1.5 -Xmaxerrs 9999999
+ else
+-    COMMON_JAVAC := javac -J-Xmx512M -target 1.5 -Xmaxerrs 9999999
++    COMMON_JAVAC := javac -J-Xmx512M -source 1.5 -target 1.5 -Xmaxerrs 9999999
+ endif
+ 
+ # Eclipse.
+diff --git a/core/definitions.mk b/core/definitions.mk
+index 2a771c2..f2d3984 100644
+--- a/core/definitions.mk
++++ b/core/definitions.mk
+@@ -1027,7 +1027,7 @@ $(HOST_CXX) \
+ 	$(call normalize-host-libraries,$(PRIVATE_ALL_STATIC_LIBRARIES)) \
+ 	$(call normalize-host-libraries,$(PRIVATE_ALL_SHARED_LIBRARIES)) \
+ 	-o $@ \
+-	$(PRIVATE_LDLIBS)
++	$(PRIVATE_LDLIBS) $(HOST_GLOBAL_LDLIBS)
+ endef
+ endif
+ 
+@@ -1189,7 +1189,7 @@ $(HOST_CXX) \
+ 	$(call normalize-host-libraries,$(PRIVATE_ALL_STATIC_LIBRARIES)) \
+ 	$(call normalize-host-libraries,$(PRIVATE_ALL_SHARED_LIBRARIES)) \
+ 	-o $@ \
+-	$(PRIVATE_LDLIBS)
++	$(PRIVATE_LDLIBS) $(HOST_GLOBAL_LDLIBS)
+ endef
+ endif
+ 
+diff --git a/core/main.mk b/core/main.mk
+index ddd05bb..e952f28 100644
+--- a/core/main.mk
++++ b/core/main.mk
+@@ -102,7 +102,7 @@ endif
+ ifneq ($(HOST_OS),windows)
+ 
+ # Check for the correct version of java
+-java_version := $(shell java -version 2>&1 | head -n 1 | grep '[ "]1\.5[\. "$$]')
++java_version := $(shell java -version 2>&1 | head -n 1 | grep '[ "]1\.[56][\. "$$]')
+ ifeq ($(strip $(java_version)),)
+ $(info ************************************************************)
+ $(info You are attempting to build with the incorrect version)
+@@ -118,7 +118,7 @@ $(error stop)
+ endif
+ 
+ # Check for the correct version of javac
+-javac_version := $(shell javac -version 2>&1 | head -n 1 | grep '[ "]1\.5[\. "$$]')
++javac_version := $(shell javac -version 2>&1 | head -n 1 | grep '[ "]1\.[56][\. "$$]')
+ ifeq ($(strip $(javac_version)),)
+ $(info ************************************************************)
+ $(info You are attempting to build with the incorrect version)

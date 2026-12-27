@@ -5,6 +5,7 @@ on:
     tags:
       - "v*"
       - "donut-v*"
+      - "froyo-v*"
   workflow_dispatch:
     inputs:
       target:
@@ -13,6 +14,7 @@ on:
         default: "donut-1.6"
         options:
           - donut-1.6
+          - froyo-2.2
       version:
         description: "Firmware version (e.g. 0.1.0)"
         required: false
@@ -50,7 +52,11 @@ jobs:
       - name: Resolve target, version, and release tag
         id: meta
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/donut-v* ]]; then
+          if [[ "${GITHUB_REF}" == refs/tags/froyo-v* ]]; then
+            TARGET="froyo-2.2"
+            TAG="${GITHUB_REF_NAME}"
+            VER="${TAG#froyo-v}"
+          elif [[ "${GITHUB_REF}" == refs/tags/donut-v* ]]; then
             TARGET="donut-1.6"
             TAG="${GITHUB_REF_NAME}"
             VER="${TAG#donut-v}"
@@ -61,7 +67,11 @@ jobs:
           else
             TARGET="${{ inputs.target || 'donut-1.6' }}"
             VER="${{ inputs.version || '0.1.0' }}"
-            TAG="v${VER}"
+            if [[ "${TARGET}" == "froyo-2.2" ]]; then
+              TAG="froyo-v${VER}"
+            else
+              TAG="v${VER}"
+            fi
           fi
           VARIANT="${{ inputs.build_variant || 'eng' }}"
           echo "target=${TARGET}" >> "$GITHUB_OUTPUT"

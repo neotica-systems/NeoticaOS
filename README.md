@@ -38,7 +38,7 @@ flowchart LR
 | Target | Status | AOSP Manifest Tag | Goldfish CPU / RAM | Display | Toolchain |
 | --- | --- | --- | --- | --- | --- |
 | `donut-1.6` | Verified | `android-1.6_r2_` (`android-1.6_r2`) | `arm926` / 128 MB | `320×480` | `toolchains/aosp-legacy-ubuntu1404` |
-| `froyo-2.2` | Planned | `android-2.2.3_r2.1` | `arm926` / 256 MB | `320×480` | `toolchains/aosp-legacy-ubuntu1404` |
+| `froyo-2.2` | Verified | `android-2.2.3_r2.1` | `arm926` / 256 MB | `320×480` | `toolchains/aosp-legacy-ubuntu1404` |
 | `gingerbread-2.3` | Planned | `android-2.3.7_r1` | `arm926` / 256 MB | `320×480` | `toolchains/aosp-legacy-ubuntu1404` |
 | `ics-4.0` | Planned | `android-4.0.4_r2.1` | `cortex-a8` / 512 MB | `480×800` | `toolchains/aosp-legacy-ubuntu1404` |
 
