@@ -1,0 +1,203 @@
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 22fc1f3..6d01e00 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -122,35 +122,7 @@
+             </intent-filter>
+         </activity>
+ 
+-        <activity android:name=".google.GoogleSearch"
+-                android:label="@string/google_search_label"
+-                android:icon="@drawable/google_icon"
+-                android:theme="@android:style/Theme.NoDisplay"
+-                android:excludeFromRecents="true">
+-            <intent-filter>
+-                <action android:name="android.intent.action.WEB_SEARCH" />
+-                <category android:name="android.intent.category.DEFAULT" />
+-            </intent-filter>
+-            <intent-filter>
+-                <action android:name="android.intent.action.MAIN" />
+-                <category android:name="android.intent.category.MONKEY" />
+-            </intent-filter>
+-            <meta-data android:name="android.app.searchable"
+-                android:resource="@xml/google_searchable" />
+-        </activity>
+-
+-        <activity android:name=".google.GoogleSettings"
+-                android:label="@string/google_search_settings"
+-                android:excludeFromRecents="true">
+-            <intent-filter>
+-                <action android:name="android.search.action.WEB_SEARCH_SETTINGS" />
+-                <category android:name="android.intent.category.DEFAULT" />
+-            </intent-filter>
+-        </activity>
+-
+-        <provider android:name=".google.GoogleSuggestionProvider"
+-            android:label="@string/google_search_label"
+-            android:authorities="com.android.quicksearchbox.google" />
++        <!-- NeoticaOS: device-only search; Google web search provider & settings omitted -->
+ 
+     </application>
+ </manifest>
+diff --git a/res/layout/search_activity.xml b/res/layout/search_activity.xml
+index 2be47a0..8cc08d4 100644
+--- a/res/layout/search_activity.xml
++++ b/res/layout/search_activity.xml
+@@ -75,11 +75,12 @@
+                 android:singleLine="true"
+                 android:ellipsize="end"
+                 android:inputType="text|textAutoComplete"
+-                android:background="@drawable/textfield_search_empty_google"
++                android:background="@drawable/textfield_search_empty"
++                android:hint="@string/neotica_search_hint"
+                 android:textSize="18sp"
+                 android:textStyle="normal"
+-                android:textColor="@android:color/primary_text_light"
+-                android:textColorHint="@color/search_hint"
++                android:textColor="#fff8f9ff"
++                android:textColorHint="#ffa4b6ff"
+                 android:imeOptions="actionGo"
+             />
+ 
+diff --git a/res/layout/search_widget.xml b/res/layout/search_widget.xml
+index 15677ed..3f877ef 100644
+--- a/res/layout/search_widget.xml
++++ b/res/layout/search_widget.xml
+@@ -50,11 +50,12 @@
+             android:editable="false"
+             android:focusable="true"
+             android:inputType="none"
+-            android:background="@drawable/textfield_search_empty_google"
++            android:background="@drawable/textfield_search_empty"
++            android:hint="@string/neotica_search_hint"
+             android:textSize="18sp"
+             android:textStyle="normal"
+-            android:textColor="@android:color/primary_text_light"
+-            android:textColorHint="@color/search_hint"
++            android:textColor="#fff8f9ff"
++            android:textColorHint="#ffa4b6ff"
+         />
+ 
+         <include
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index 75cafc4..c01da7c 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -124,4 +124,7 @@
+     <string name="google_suggest_base" translatable="false">
+         http://www.google.com/complete/search?hl=%1$s&amp;gl=%2$s&amp;</string>
+ 
++
++    <!-- NeoticaOS: hint shown in the device-only search widget and search bar. -->
++    <string name="neotica_search_hint">Search this device</string>
+ </resources>
+diff --git a/res/xml/preferences.xml b/res/xml/preferences.xml
+index dbcdc35..42b7f39 100644
+--- a/res/xml/preferences.xml
++++ b/res/xml/preferences.xml
+@@ -18,6 +18,7 @@
+         xmlns:android="http://schemas.android.com/apk/res/android">
+ 
+     <PreferenceCategory
++            android:key="web_search_category"
+             android:title="@string/web_search_category_title">
+             
+         <PreferenceScreen
+diff --git a/src/com/android/quicksearchbox/SearchActivity.java b/src/com/android/quicksearchbox/SearchActivity.java
+index 2d48f5a..76ecf8c 100644
+--- a/src/com/android/quicksearchbox/SearchActivity.java
++++ b/src/com/android/quicksearchbox/SearchActivity.java
+@@ -417,7 +417,9 @@ public class SearchActivity extends Activity {
+                             getResources().getDrawable(R.drawable.textfield_search_empty);
+                 }
+                 mQueryTextView.setBackgroundDrawable(mQueryTextNotEmptyBg);
+-                mQueryTextView.setHint(mCorpus.getHint());
++                mQueryTextView.setHint(mCorpus != null
++                        ? mCorpus.getHint()
++                        : getText(R.string.neotica_search_hint));
+             }
+         } else {
+             mQueryTextView.setBackgroundResource(R.drawable.textfield_search);
+@@ -477,7 +479,15 @@ public class SearchActivity extends Activity {
+         if (TextUtils.getTrimmedLength(query) == 0) return false;
+ 
+         Corpus searchCorpus = getSearchCorpus();
+-        if (searchCorpus == null) return false;
++        if (searchCorpus == null) {
++            // NeoticaOS: device-only search. Launch top local suggestion if available.
++            SuggestionCursor suggestions = getCurrentSuggestions();
++            if (suggestions != null && suggestions.getCount() > 0) {
++                launchSuggestion(0);
++                return true;
++            }
++            return false;
++        }
+ 
+         mTookAction = true;
+ 
+diff --git a/src/com/android/quicksearchbox/SearchSettings.java b/src/com/android/quicksearchbox/SearchSettings.java
+index c3d2252..83cbf13 100644
+--- a/src/com/android/quicksearchbox/SearchSettings.java
++++ b/src/com/android/quicksearchbox/SearchSettings.java
+@@ -57,6 +57,7 @@ public class SearchSettings extends PreferenceActivity
+     // Only used to find the preferences after inflating
+     private static final String CLEAR_SHORTCUTS_PREF = "clear_shortcuts";
+     private static final String SEARCH_ENGINE_SETTINGS_PREF = "search_engine_settings";
++    private static final String WEB_SEARCH_CATEGORY_PREF = "web_search_category";
+     private static final String SEARCH_CORPORA_PREF = "search_corpora";
+ 
+     // Prefix of per-corpus enable preference
+@@ -136,6 +137,14 @@ public class SearchSettings extends PreferenceActivity
+         intent.setPackage(getPackageName());
+ 
+         CharSequence webSearchSettingsLabel = getActivityLabel(intent);
++        if (webSearchSettingsLabel == null) {
++            PreferenceScreen screen = getPreferenceScreen();
++            Preference category = screen.findPreference(WEB_SEARCH_CATEGORY_PREF);
++            if (category != null) {
++                screen.removePreference(category);
++            }
++            return;
++        }
+         mSearchEngineSettingsPreference.setTitle(webSearchSettingsLabel);
+         mSearchEngineSettingsPreference.setIntent(intent);
+     }
+diff --git a/src/com/android/quicksearchbox/SearchWidgetProvider.java b/src/com/android/quicksearchbox/SearchWidgetProvider.java
+index 8b77c4d..1d19284 100644
+--- a/src/com/android/quicksearchbox/SearchWidgetProvider.java
++++ b/src/com/android/quicksearchbox/SearchWidgetProvider.java
+@@ -319,7 +319,8 @@ public class SearchWidgetProvider extends BroadcastReceiver {
+ 
+         // Query text view hint
+         if (corpus == null || corpus.isWebCorpus()) {
+-            state.setQueryTextViewBackgroundResource(R.drawable.textfield_search_empty_google);
++            state.setQueryTextViewHint(context.getText(R.string.neotica_search_hint));
++            state.setQueryTextViewBackgroundResource(R.drawable.textfield_search_empty);
+         } else {
+             state.setQueryTextViewHint(corpus.getHint());
+             state.setQueryTextViewBackgroundResource(R.drawable.textfield_search_empty);
+diff --git a/src/com/android/quicksearchbox/SearchableCorpusFactory.java b/src/com/android/quicksearchbox/SearchableCorpusFactory.java
+index 9bdf43d..d2865a8 100644
+--- a/src/com/android/quicksearchbox/SearchableCorpusFactory.java
++++ b/src/com/android/quicksearchbox/SearchableCorpusFactory.java
+@@ -103,18 +103,8 @@ public class SearchableCorpusFactory implements CorpusFactory {
+     }
+ 
+     protected Corpus createWebCorpus(Sources sources) {
+-        Source webSource = sources.getWebSearchSource();
+-        if (webSource != null && !webSource.canRead()) {
+-            Log.w(TAG, "Can't read web source " + webSource.getName());
+-            webSource = null;
+-        }
+-        Source browserSource = getBrowserSource(sources);
+-        if (browserSource != null && !browserSource.canRead()) {
+-            Log.w(TAG, "Can't read browser source " + browserSource.getName());
+-            browserSource = null;
+-        }
+-        Executor executor = createWebCorpusExecutor();
+-        return new WebCorpus(mContext, mConfig, executor, webSource, browserSource);
++        // NeoticaOS: on-device search only (no web search corpus).
++        return null;
+     }
+ 
+     protected Corpus createAppsCorpus(Sources sources) {
