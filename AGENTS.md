@@ -16,10 +16,10 @@ Build order (`scripts/build-firmware.sh <target>`):
    - Applies every `*.patch` under `targets/<target>/patches/<aosp-repo-relpath>/` in **sorted filename order** via `git -C <repo> apply` (idempotent; skips already-applied patches via `git apply --reverse --check`).
    - Copies `targets/<target>/overlay/` recursively over the AOSP tree (`cp -R`) — target-specific recolored stock PNGs/9-patches, layouts, and `cacerts.bks`.
    - Installs `targets/<target>/vendor/neotica/` into `<aosp>/vendor/neotica`.
-3. `scripts/fetch-neotica-ui.sh` — fetches the pinned revision of **`neotica-systems/NeoticaUI`** (`NEOTICA_UI_REPO`, `NEOTICA_UI_REF`, `NEOTICA_UI_COMMIT` in `target.env`, or local `NEOTICA_UI_DIR` override) and runs its `scripts/install-aosp.sh <target> <aosp_dir>` to install shared OS-level UI components (`NeoticaUnlockSlider`, `NeoticaQuickToggles`, lockscreen/QS drawables & strings, boot animation textures, Browser/Settings icons, and wallpaper).
+3. `scripts/fetch-neotica-ui.sh` — fetches the pinned revision of **`neotica-systems/NeoticaUI`** (`NEOTICA_UI_REPO`, `NEOTICA_UI_REF`, `NEOTICA_UI_COMMIT` in `target.env`, or local `NEOTICA_UI_DIR` override) and runs its `scripts/install-aosp.sh <target> <aosp_dir>` to install shared OS-level UI components (`NeoticaUnlockSlider`, `NeoticaQuickToggles`, lockscreen/QS drawables & strings, boot animation textures, Browser/Settings icons, wallpaper, and static Unicode & Emoji 17.0 fallback TTFs).
 4. `scripts/fetch-prebuilt-apps.sh` — downloads & SHA-256 verifies prebuilt APKs pinned in `targets/<target>/target.env` (`HoloMarket`, `Neoverse`, `NeoticaSetup`).
 5. Docker build (`toolchains/aosp-legacy-ubuntu1404/Dockerfile`, Ubuntu 14.04 + GCC 4.4 + OpenJDK 6 + GNU Make 3.81) compiles `neotica_donut-eng` or `neotica_froyo-eng`.
-6. `scripts/pack-firmware.sh` — validates YAFFS2/ramdisk alignment, `build.prop` branding, preinstalled APKs, BKS-v1 `cacerts.bks`, absence of stripped SDK clutter (`ApiDemos`, `Development`, `CustomLocale`, `GestureBuilder`), and device-only search (`GlobalSearch.apk` on Donut / `QuickSearchBox.apk` on Froyo present, `GoogleSearch.apk` absent).
+6. `scripts/pack-firmware.sh` — validates YAFFS2/ramdisk alignment, `build.prop` branding, preinstalled APKs, BKS-v1 `cacerts.bks`, absence of stripped SDK clutter (`ApiDemos`, `Development`, `CustomLocale`, `GestureBuilder`), device-only search (`GlobalSearch.apk` on Donut / `QuickSearchBox.apk` on Froyo present, `GoogleSearch.apk` absent), and modern Unicode & Emoji fallback TTFs in `/system/fonts/`.
 
 ---
 
@@ -105,6 +105,8 @@ Binary APKs are **never committed to git**. Instead, Neotica ecosystem apps are 
    - **Search:** Homescreen/global search is **on-device only** (`GlobalSearch.apk` kept; `GoogleSearch.apk` and Google search branding dropped).
    - **Launcher icons:** Keep stock AOSP icons except custom NeoticaOS icons for **Browser** and **Settings** (`HoloMarket` and `Neoverse` keep their own APK icons).
    - **Keyguard / Lockscreen:** `LockPatternKeyguardView` already paints the user wallpaper behind `LockScreen`, so `keyguard_screen_lock.xml` only needs a translucent scrim background (`@drawable/neotica_lock_scrim`). Always keep all view IDs bound by `LockScreen.java` in both portrait and `layout-land/` layouts, and keep the hardware **Menu** key working as an unlock fallback alongside `NeoticaUnlockSlider`.
+7. **Skia 16-bit glyph ID ceiling & FreeType 2.3 fonts:**
+   - In Android 1.6–2.2, `SkScalerContext::charToGlyphID()` sums `numGlyphs` across the base font and all fallback fonts into a 16-bit glyph ID (`<= 65,535`; anything above returns `0`/tofu). Stock Froyo already uses 52,012 glyphs (leaving 13,523 headroom), so fallback fonts in `NeoticaUI/fonts/` must stay static `glyf` TrueType outlines, decomposed to simple contours, and deduplicated via `NeoticaUI/scripts/prepare-unicode-fonts.py` (currently ~6,829 glyphs total).
 
 ---
 
