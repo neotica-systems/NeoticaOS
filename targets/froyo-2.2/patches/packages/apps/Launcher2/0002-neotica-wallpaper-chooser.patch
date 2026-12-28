@@ -1,0 +1,24 @@
+diff --git a/res/values-hdpi/wallpapers.xml b/res/values-hdpi/wallpapers.xml
+index 26961b3..ef5a8e4 100644
+--- a/res/values-hdpi/wallpapers.xml
++++ b/res/values-hdpi/wallpapers.xml
+@@ -17,6 +17,7 @@
+ 
+ <resources>
+     <string-array name="wallpapers" translatable="false">
++        <item>wallpaper_neotica</item>
+         <item>wallpaper_electric</item>
+         <item>wallpaper_grass</item>
+         <item>wallpaper_canyon</item>
+diff --git a/res/values-mdpi/wallpapers.xml b/res/values-mdpi/wallpapers.xml
+index 33039b0..253820b 100644
+--- a/res/values-mdpi/wallpapers.xml
++++ b/res/values-mdpi/wallpapers.xml
+@@ -17,6 +17,7 @@
+ 
+ <resources>
+     <string-array name="wallpapers" translatable="false">
++        <item>wallpaper_neotica</item>
+         <item>wallpaper_lake</item>
+         <item>wallpaper_sunset</item>
+         <item>wallpaper_beach</item>

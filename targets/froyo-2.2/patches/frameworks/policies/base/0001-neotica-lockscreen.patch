@@ -1,0 +1,138 @@
+diff --git a/phone/com/android/internal/policy/impl/LockScreen.java b/phone/com/android/internal/policy/impl/LockScreen.java
+index a5ef1fa..86c825a 100644
+--- a/phone/com/android/internal/policy/impl/LockScreen.java
++++ b/phone/com/android/internal/policy/impl/LockScreen.java
+@@ -61,6 +61,8 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+ 
+     private TextView mCarrier;
+     private SlidingTab mSelector;
++    // NeoticaOS shared touch unlock control (from NeoticaUI)
++    private NeoticaUnlockSlider mUnlockSlider;
+     private TextView mTime;
+     private TextView mDate;
+     private TextView mStatus1;
+@@ -198,7 +200,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+         mCarrier = (TextView) findViewById(R.id.carrier);
+         // Required for Marquee to work
+         mCarrier.setSelected(true);
+-        mCarrier.setTextColor(0xffffffff);
++        mCarrier.setTextColor(0xffc8d4ff);
+ 
+         mDate = (TextView) findViewById(R.id.date);
+         mStatus1 = (TextView) findViewById(R.id.status1);
+@@ -240,6 +242,25 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+         updateRightTabResources();
+ 
+         mSelector.setOnTriggerListener(this);
++        mSelector.setVisibility(View.GONE);
++
++        // NeoticaOS: attach shared NeoticaUnlockSlider into neoticaUnlockHolder
++        mUnlockSlider = new NeoticaUnlockSlider(context);
++        mUnlockSlider.setOnUnlockListener(new NeoticaUnlockSlider.OnUnlockListener() {
++            public void onUnlock() {
++                mCallback.goToUnlockScreen();
++            }
++        });
++        mUnlockSlider.setOnInteractionListener(new Runnable() {
++            public void run() {
++                mCallback.pokeWakelock();
++            }
++        });
++        final FrameLayout unlockHolder = (FrameLayout) findViewById(R.id.neoticaUnlockHolder);
++        if (unlockHolder != null) {
++            unlockHolder.addView(mUnlockSlider, new FrameLayout.LayoutParams(
++                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        }
+ 
+         resetStatusInfo(updateMonitor);
+     }
+@@ -434,19 +455,19 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+     private void updateStatusLines() {
+         if (!mStatus.showStatusLines()
+                 || (mCharging == null && mNextAlarm == null)) {
+-            mStatus1.setVisibility(View.INVISIBLE);
+-            mStatus2.setVisibility(View.INVISIBLE);
++            mStatus1.setVisibility(View.GONE);
++            mStatus2.setVisibility(View.GONE);
+         } else if (mCharging != null && mNextAlarm == null) {
+             // charging only
+             mStatus1.setVisibility(View.VISIBLE);
+-            mStatus2.setVisibility(View.INVISIBLE);
++            mStatus2.setVisibility(View.GONE);
+ 
+             mStatus1.setText(mCharging);
+             mStatus1.setCompoundDrawablesWithIntrinsicBounds(mChargingIcon, null, null, null);
+         } else if (mNextAlarm != null && mCharging == null) {
+             // next alarm only
+             mStatus1.setVisibility(View.VISIBLE);
+-            mStatus2.setVisibility(View.INVISIBLE);
++            mStatus2.setVisibility(View.GONE);
+ 
+             mStatus1.setText(mNextAlarm);
+             mStatus1.setCompoundDrawablesWithIntrinsicBounds(mAlarmIcon, null, null, null);
+@@ -519,7 +540,8 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+ 
+                 // layout
+                 mScreenLocked.setVisibility(View.VISIBLE);
+-                mSelector.setVisibility(View.VISIBLE);
++                mSelector.setVisibility(View.GONE);
++                if (mUnlockSlider != null) mUnlockSlider.setVisibility(View.VISIBLE);
+                 mEmergencyCallText.setVisibility(View.GONE);
+                 break;
+             case NetworkLocked:
+@@ -533,7 +555,8 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+ 
+                 // layout
+                 mScreenLocked.setVisibility(View.VISIBLE);
+-                mSelector.setVisibility(View.VISIBLE);
++                mSelector.setVisibility(View.GONE);
++                if (mUnlockSlider != null) mUnlockSlider.setVisibility(View.VISIBLE);
+                 mEmergencyCallText.setVisibility(View.GONE);
+                 break;
+             case SimMissing:
+@@ -543,7 +566,8 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+ 
+                 // layout
+                 mScreenLocked.setVisibility(View.VISIBLE);
+-                mSelector.setVisibility(View.VISIBLE);
++                mSelector.setVisibility(View.GONE);
++                if (mUnlockSlider != null) mUnlockSlider.setVisibility(View.VISIBLE);
+                 mEmergencyCallText.setVisibility(View.VISIBLE);
+                 // do not need to show the e-call button; user may unlock
+                 break;
+@@ -558,6 +582,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+                 // layout
+                 mScreenLocked.setVisibility(View.VISIBLE);
+                 mSelector.setVisibility(View.GONE); // cannot unlock
++                if (mUnlockSlider != null) mUnlockSlider.setVisibility(View.GONE);
+                 mEmergencyCallText.setVisibility(View.VISIBLE);
+                 mEmergencyCallButton.setVisibility(View.VISIBLE);
+                 break;
+@@ -570,7 +595,8 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+ 
+                 // layout
+                 mScreenLocked.setVisibility(View.INVISIBLE);
+-                mSelector.setVisibility(View.VISIBLE);
++                mSelector.setVisibility(View.GONE);
++                if (mUnlockSlider != null) mUnlockSlider.setVisibility(View.VISIBLE);
+                 mEmergencyCallText.setVisibility(View.GONE);
+                 break;
+             case SimPukLocked:
+@@ -584,6 +610,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+                 // layout
+                 mScreenLocked.setVisibility(View.VISIBLE);
+                 mSelector.setVisibility(View.GONE); // cannot unlock
++                if (mUnlockSlider != null) mUnlockSlider.setVisibility(View.GONE);
+                 mEmergencyCallText.setVisibility(View.VISIBLE);
+                 mEmergencyCallButton.setVisibility(View.VISIBLE);
+                 break;
+@@ -657,6 +684,9 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
+ 
+     /** {@inheritDoc} */
+     public void onResume() {
++        if (mUnlockSlider != null) {
++            mUnlockSlider.reset();
++        }
+         resetStatusInfo(mUpdateMonitor);
+         mLockPatternUtils.updateEmergencyCallButtonState(mEmergencyCallButton);
+     }

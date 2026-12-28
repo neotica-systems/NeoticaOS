@@ -1,0 +1,645 @@
+diff --git a/core/res/res/layout/keyguard_screen_glogin_unlock.xml b/core/res/res/layout/keyguard_screen_glogin_unlock.xml
+index 8a46546..9a9219b 100644
+--- a/core/res/res/layout/keyguard_screen_glogin_unlock.xml
++++ b/core/res/res/layout/keyguard_screen_glogin_unlock.xml
+@@ -20,7 +20,7 @@
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:orientation="vertical"
+-    android:background="@android:color/background_dark"
++    android:background="#ff161430"
+         >
+     <ScrollView
+         android:layout_width="match_parent"
+diff --git a/core/res/res/layout/keyguard_screen_password_landscape.xml b/core/res/res/layout/keyguard_screen_password_landscape.xml
+index ab675c7..08a8595 100644
+--- a/core/res/res/layout/keyguard_screen_password_landscape.xml
++++ b/core/res/res/layout/keyguard_screen_password_landscape.xml
+@@ -20,7 +20,7 @@
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:orientation="vertical"
+-    android:background="#70000000"
++    android:background="#d024214a"
+     android:gravity="center_horizontal">
+ 
+     <LinearLayout
+diff --git a/core/res/res/layout/keyguard_screen_password_portrait.xml b/core/res/res/layout/keyguard_screen_password_portrait.xml
+index 9ee8781..87317b5 100644
+--- a/core/res/res/layout/keyguard_screen_password_portrait.xml
++++ b/core/res/res/layout/keyguard_screen_password_portrait.xml
+@@ -20,7 +20,7 @@
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:orientation="vertical"
+-    android:background="#70000000"
++    android:background="#d024214a"
+     android:gravity="center_horizontal">
+ 
+     <!-- "Enter PIN(Password) to unlock" -->
+diff --git a/core/res/res/layout/keyguard_screen_sim_pin_landscape.xml b/core/res/res/layout/keyguard_screen_sim_pin_landscape.xml
+index 244afbe..3769620 100644
+--- a/core/res/res/layout/keyguard_screen_sim_pin_landscape.xml
++++ b/core/res/res/layout/keyguard_screen_sim_pin_landscape.xml
+@@ -20,7 +20,7 @@
+     android:orientation="vertical"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+-    android:background="@android:color/background_dark"
++    android:background="#ff161430"
+         >
+ 
+     <!-- header text ('Enter Pin Code') -->
+diff --git a/core/res/res/layout/keyguard_screen_sim_pin_portrait.xml b/core/res/res/layout/keyguard_screen_sim_pin_portrait.xml
+index 009148f..9adc346 100644
+--- a/core/res/res/layout/keyguard_screen_sim_pin_portrait.xml
++++ b/core/res/res/layout/keyguard_screen_sim_pin_portrait.xml
+@@ -20,7 +20,7 @@
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:orientation="vertical"
+-    android:background="@android:color/background_dark"
++    android:background="#ff161430"
+     android:gravity="center_horizontal">
+ 
+     <LinearLayout android:id="@+id/topDisplayGroup"
+diff --git a/core/res/res/layout/keyguard_screen_tab_unlock.xml b/core/res/res/layout/keyguard_screen_tab_unlock.xml
+index 200a1b2..502f0f0 100644
+--- a/core/res/res/layout/keyguard_screen_tab_unlock.xml
++++ b/core/res/res/layout/keyguard_screen_tab_unlock.xml
+@@ -17,155 +17,187 @@
+ */
+ -->
+ 
+-<!-- This is the general lock screen which shows information about the
+-  state of the device, as well as instructions on how to get past it
+-  depending on the state of the device.  It is the same for landscape
+-  and portrait.-->
+-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+-    xmlns:tabunlock="http://schemas.android.com/apk/res/com.android.tabunlock"
++<!-- NeoticaOS Froyo lockscreen (portrait). Wallpaper (via FLAG_SHOW_WALLPAPER) +
++     indigo scrim, wordmark, hero DigitalClock, info pills, and shared NeoticaUnlockSlider
++     attached programmatically to @+id/neoticaUnlockHolder by LockScreen. -->
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/root"
++    android:orientation="vertical"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+-    android:background="#70000000"
++    android:background="@drawable/neotica_lock_scrim"
+     android:gravity="center_horizontal"
+-    android:id="@+id/root">
++        >
+ 
+-    <TextView
+-        android:id="@+id/carrier"
++    <!-- brand wordmark -->
++    <ImageView
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+-        android:layout_alignParentTop="true"
+-        android:layout_alignParentRight="true"
+-        android:layout_marginTop="10dip"
+-        android:layout_marginRight="8dip"
+-        android:singleLine="true"
+-        android:ellipsize="marquee"
+-        android:gravity="right|bottom"
+-        android:textAppearance="?android:attr/textAppearanceMedium"
+-        android:textSize="22sp"
++        android:layout_gravity="center_horizontal"
++        android:layout_marginTop="14dip"
++        android:src="@drawable/neotica_lock_wordmark"
+         />
+ 
+-    <!-- "emergency calls only" shown when sim is missing or PUKd -->
+-    <TextView
+-        android:id="@+id/emergencyCallText"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:layout_below="@id/carrier"
+-        android:layout_alignParentRight="true"
+-        android:layout_marginTop="0dip"
+-        android:layout_marginRight="8dip"
+-        android:text="@string/emergency_calls_only"
+-        android:textAppearance="?android:attr/textAppearanceSmall"
+-        android:textColor="@color/white"
+-       />
+-
+-    <!-- time and date -->
+-    <com.android.internal.widget.DigitalClock android:id="@+id/time"
+-        android:layout_width="wrap_content"
++    <View
++        android:layout_width="match_parent"
++        android:layout_height="0dip"
++        android:layout_weight="1.0"
++        />
++
++    <LinearLayout
++        android:orientation="vertical"
++        android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:layout_below="@id/carrier"
+-        android:layout_marginTop="52dip"
+-        android:layout_marginLeft="20dip"
+-        android:paddingBottom="8dip"
++        android:layout_marginLeft="16dip"
++        android:layout_marginRight="16dip"
++        android:gravity="center_horizontal"
+         >
+ 
+-        <TextView android:id="@+id/timeDisplay"
++        <TextView
++            android:id="@+id/carrier"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+             android:singleLine="true"
+-            android:ellipsize="none"
+-            android:textSize="72sp"
+-            android:textAppearance="?android:attr/textAppearanceMedium"
+-            android:shadowColor="#C0000000"
+-            android:shadowDx="0"
+-            android:shadowDy="0"
+-            android:shadowRadius="3.0"
+-            android:layout_marginBottom="10dip"
++            android:ellipsize="marquee"
++            android:gravity="center"
++            android:textColor="#ffc8d4ff"
++            android:textSize="15sp"
+             />
+ 
++        <TextView
++            android:id="@+id/emergencyCallText"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="2dip"
++            android:gravity="center"
++            android:text="@string/emergency_calls_only"
++            android:textAppearance="?android:attr/textAppearanceSmall"
++            android:textColor="#ffa4b6ff"
++            />
+ 
+-        <TextView android:id="@+id/am_pm"
++        <!-- hero clock -->
++        <com.android.internal.widget.DigitalClock android:id="@+id/time"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_toRightOf="@id/timeDisplay"
+-            android:layout_alignBaseline="@id/timeDisplay"
+-            android:singleLine="true"
+-            android:ellipsize="none"
+-            android:textSize="22sp"
+-            android:layout_marginLeft="8dip"
+-            android:textAppearance="?android:attr/textAppearanceMedium"
+-            android:shadowColor="#C0000000"
+-            android:shadowDx="0"
+-            android:shadowDy="0"
+-            android:shadowRadius="3.0"
++            android:layout_gravity="center_horizontal"
++            android:layout_marginTop="4dip"
++            >
++
++            <TextView android:id="@+id/timeDisplay"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:singleLine="true"
++                android:ellipsize="none"
++                android:textSize="62sp"
++                android:textColor="#fff8f9ff"
++                android:shadowColor="#aa14122c"
++                android:shadowDx="0"
++                android:shadowDy="1"
++                android:shadowRadius="4.0"
++                />
++
++            <TextView android:id="@+id/am_pm"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_toRightOf="@id/timeDisplay"
++                android:layout_alignBaseline="@id/timeDisplay"
++                android:singleLine="true"
++                android:ellipsize="none"
++                android:textSize="18sp"
++                android:textColor="#ffc8d4ff"
++                android:layout_marginLeft="6dip"
++                />
++
++        </com.android.internal.widget.DigitalClock>
++
++        <TextView
++            android:id="@+id/date"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:gravity="center"
++            android:textColor="#ffc8d4ff"
++            android:textSize="16sp"
+             />
+ 
+-    </com.android.internal.widget.DigitalClock>
++        <View
++            android:layout_width="match_parent"
++            android:layout_height="1dip"
++            android:layout_marginTop="14dip"
++            android:layout_marginBottom="12dip"
++            android:background="@drawable/neotica_hairline"
++            />
+ 
+-    <TextView
+-        android:id="@+id/date"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:layout_below="@id/time"
+-        android:layout_marginLeft="24dip"
+-        android:textAppearance="?android:attr/textAppearanceMedium"
+-        />
++        <TextView
++            android:id="@+id/status1"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginBottom="6dip"
++            android:gravity="center"
++            android:textColor="#fff8f9ff"
++            android:textSize="14sp"
++            android:drawablePadding="6dip"
++            android:background="@drawable/neotica_pill_bg"
++            />
+ 
+-    <TextView
+-        android:id="@+id/status1"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:layout_below="@id/date"
+-        android:layout_marginTop="4dip"
+-        android:layout_marginLeft="24dip"
+-        android:textAppearance="?android:attr/textAppearanceMedium"
+-        android:drawablePadding="4dip"
+-        />
++        <TextView
++            android:id="@+id/status2"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginBottom="6dip"
++            android:gravity="center"
++            android:textColor="#fff8f9ff"
++            android:textSize="14sp"
++            android:drawablePadding="6dip"
++            android:background="@drawable/neotica_pill_bg"
++            />
+ 
+-    <TextView
+-        android:id="@+id/status2"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:layout_below="@id/status1"
+-        android:layout_marginTop="4dip"
+-        android:layout_marginLeft="24dip"
+-        android:textAppearance="?android:attr/textAppearanceMedium"
+-        android:drawablePadding="4dip"
+-        />
++        <TextView
++            android:id="@+id/screenLocked"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="4dip"
++            android:gravity="center"
++            android:textColor="#ffa4b6ff"
++            android:textSize="13sp"
++            android:drawablePadding="6dip"
++            />
+ 
+-    <TextView
+-        android:id="@+id/screenLocked"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:layout_below="@id/status2"
+-        android:layout_marginLeft="24dip"
+-        android:textAppearance="?android:attr/textAppearanceMedium"
+-        android:layout_marginTop="12dip"
+-        android:drawablePadding="4dip"
++    </LinearLayout>
++
++    <View
++        android:layout_width="match_parent"
++        android:layout_height="0dip"
++        android:layout_weight="1.0"
+         />
+ 
++    <!-- retained hidden so stock LockScreen references remain null-safe -->
+     <com.android.internal.widget.SlidingTab
+         android:id="@+id/tab_selector"
+         android:orientation="horizontal"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:layout_alignParentBottom="true"
+-        android:layout_marginBottom="80dip"
++        android:visibility="gone"
++        />
++
++    <!-- shared NeoticaUnlockSlider is attached here by LockScreen -->
++    <FrameLayout android:id="@+id/neoticaUnlockHolder"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginLeft="24dip"
++        android:layout_marginRight="24dip"
++        android:layout_marginBottom="20dip"
+         />
+ 
+-    <!-- emergency call button shown when sim is PUKd and tab_selector is
+-         hidden -->
+     <Button
+         android:id="@+id/emergencyCallButton"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
++        android:layout_gravity="center_horizontal"
++        android:layout_marginBottom="20dip"
+         android:drawableLeft="@drawable/ic_emergency"
+-        android:layout_centerInParent="true"
+-        android:layout_alignParentBottom="true"
+-        android:layout_marginBottom="80dip"
+         style="@style/Widget.Button.Transparent"
+         android:drawablePadding="8dip"
+         android:visibility="gone"
+         />
+ 
+-</RelativeLayout>
+-
++</LinearLayout>
+diff --git a/core/res/res/layout/keyguard_screen_tab_unlock_land.xml b/core/res/res/layout/keyguard_screen_tab_unlock_land.xml
+index 23505c2..cb44987 100644
+--- a/core/res/res/layout/keyguard_screen_tab_unlock_land.xml
++++ b/core/res/res/layout/keyguard_screen_tab_unlock_land.xml
+@@ -17,56 +17,58 @@
+ */
+ -->
+ 
+-<!-- This is the general lock screen which shows information about the
+-  state of the device, as well as instructions on how to get past it
+-  depending on the state of the device.-->
++<!-- NeoticaOS Froyo lockscreen (landscape): hero info on the left, slider on the right. -->
+ <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+-    xmlns:tabunlock="http://schemas.android.com/apk/res/com.android.tabunlock"
++    android:id="@+id/root"
++    android:orientation="horizontal"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+-    android:orientation="horizontal"
+-    android:background="#70000000"
+-    android:id="@+id/root">
++    android:background="@drawable/neotica_lock_scrim"
++        >
+ 
+-    <!-- left side -->
+-    <RelativeLayout
+-            android:layout_width="0dip"
+-            android:layout_height="match_parent"
+-            android:layout_weight="1.0"
+-            android:layout_marginLeft="24dip"
+-            android:gravity="left">
++    <LinearLayout
++        android:orientation="vertical"
++        android:layout_width="0dip"
++        android:layout_height="match_parent"
++        android:layout_weight="1.0"
++        android:layout_marginLeft="12dip"
++        android:layout_marginRight="12dip"
++        android:gravity="center"
++        >
++
++        <ImageView
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_gravity="center_horizontal"
++            android:layout_marginBottom="6dip"
++            android:src="@drawable/neotica_lock_wordmark"
++            />
+ 
+         <TextView
+             android:id="@+id/carrier"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_alignParentTop="true"
+-            android:layout_marginTop="20dip"
+             android:singleLine="true"
+             android:ellipsize="marquee"
+-            android:gravity="right|bottom"
+-            android:textAppearance="?android:attr/textAppearanceMedium"
+-            android:textSize="22sp"
++            android:gravity="center"
++            android:textColor="#ffc8d4ff"
++            android:textSize="14sp"
+             />
+ 
+-        <!-- "emergency calls only" shown when sim is missing or PUKd -->
+         <TextView
+             android:id="@+id/emergencyCallText"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_alignParentTop="true"
+-            android:layout_marginTop="20dip"
++            android:gravity="center"
+             android:text="@string/emergency_calls_only"
+             android:textAppearance="?android:attr/textAppearanceSmall"
+-            android:textColor="@color/white"
+-           />
++            android:textColor="#ffa4b6ff"
++            />
+ 
+         <com.android.internal.widget.DigitalClock android:id="@+id/time"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_below="@id/carrier"
+-            android:layout_marginTop="56dip"
+-            android:paddingBottom="8dip"
++            android:layout_gravity="center_horizontal"
+             >
+ 
+             <TextView android:id="@+id/timeDisplay"
+@@ -74,16 +76,14 @@
+                 android:layout_height="wrap_content"
+                 android:singleLine="true"
+                 android:ellipsize="none"
+-                android:textSize="72sp"
+-                android:textAppearance="?android:attr/textAppearanceMedium"
+-                android:shadowColor="#C0000000"
++                android:textSize="44sp"
++                android:textColor="#fff8f9ff"
++                android:shadowColor="#aa14122c"
+                 android:shadowDx="0"
+-                android:shadowDy="0"
+-                android:shadowRadius="3.0"
+-                android:layout_marginBottom="6dip"
++                android:shadowDy="1"
++                android:shadowRadius="4.0"
+                 />
+ 
+-
+             <TextView android:id="@+id/am_pm"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+@@ -91,13 +91,9 @@
+                 android:layout_alignBaseline="@id/timeDisplay"
+                 android:singleLine="true"
+                 android:ellipsize="none"
+-                android:textSize="22sp"
+-                android:layout_marginLeft="8dip"
+-                android:textAppearance="?android:attr/textAppearanceMedium"
+-                android:shadowColor="#C0000000"
+-                android:shadowDx="0"
+-                android:shadowDy="0"
+-                android:shadowRadius="3.0"
++                android:textSize="16sp"
++                android:textColor="#ffc8d4ff"
++                android:layout_marginLeft="5dip"
+                 />
+ 
+         </com.android.internal.widget.DigitalClock>
+@@ -106,64 +102,90 @@
+             android:id="@+id/date"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_below="@id/time"
++            android:gravity="center"
++            android:textColor="#ffc8d4ff"
++            android:textSize="15sp"
++            />
++
++        <View
++            android:layout_width="match_parent"
++            android:layout_height="1dip"
+             android:layout_marginTop="6dip"
+-            android:textAppearance="?android:attr/textAppearanceMedium"
++            android:layout_marginBottom="6dip"
++            android:background="@drawable/neotica_hairline"
+             />
+ 
+         <TextView
+             android:id="@+id/status1"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_below="@id/date"
+-            android:layout_marginTop="6dip"
+-            android:textAppearance="?android:attr/textAppearanceMedium"
+-            android:drawablePadding="4dip"
++            android:layout_marginBottom="4dip"
++            android:gravity="center"
++            android:textColor="#fff8f9ff"
++            android:textSize="13sp"
++            android:drawablePadding="6dip"
++            android:background="@drawable/neotica_pill_bg"
+             />
+ 
+         <TextView
+             android:id="@+id/status2"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_below="@id/status1"
+-            android:layout_marginTop="6dip"
+-            android:textAppearance="?android:attr/textAppearanceMedium"
+-            android:drawablePadding="4dip"
++            android:layout_marginBottom="4dip"
++            android:gravity="center"
++            android:textColor="#fff8f9ff"
++            android:textSize="13sp"
++            android:drawablePadding="6dip"
++            android:background="@drawable/neotica_pill_bg"
+             />
+ 
+         <TextView
+             android:id="@+id/screenLocked"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_below="@id/status2"
+-            android:textAppearance="?android:attr/textAppearanceMedium"
+             android:gravity="center"
+-            android:layout_marginTop="12dip"
+-            android:drawablePadding="4dip"
++            android:textColor="#ffa4b6ff"
++            android:textSize="12sp"
++            android:drawablePadding="6dip"
+             />
+ 
+-    </RelativeLayout>
++    </LinearLayout>
+ 
+-    <!-- right side -->
+-    <com.android.internal.widget.SlidingTab
+-        android:id="@+id/tab_selector"
++    <LinearLayout
+         android:orientation="vertical"
+-        android:layout_width="wrap_content"
++        android:layout_width="0dip"
+         android:layout_height="match_parent"
+-        android:layout_marginRight="80dip"
+-        />
+-
+-    <!-- emergency call button shown when sim is PUKd and tab_selector is
+-         hidden -->
+-    <Button
+-        android:id="@+id/emergencyCallButton"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:drawableLeft="@drawable/ic_emergency"
+-        style="@style/Widget.Button.Transparent"
+-        android:drawablePadding="8dip"
+-        android:layout_marginRight="80dip"
+-        android:visibility="gone"
+-        />
++        android:layout_weight="1.0"
++        android:gravity="center"
++        >
++
++        <com.android.internal.widget.SlidingTab
++            android:id="@+id/tab_selector"
++            android:orientation="vertical"
++            android:layout_width="wrap_content"
++            android:layout_height="match_parent"
++            android:visibility="gone"
++            />
++
++        <FrameLayout android:id="@+id/neoticaUnlockHolder"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginLeft="16dip"
++            android:layout_marginRight="16dip"
++            />
++
++        <Button
++            android:id="@+id/emergencyCallButton"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_gravity="center_horizontal"
++            android:layout_marginTop="8dip"
++            android:drawableLeft="@drawable/ic_emergency"
++            style="@style/Widget.Button.Transparent"
++            android:drawablePadding="8dip"
++            android:visibility="gone"
++            />
++
++    </LinearLayout>
+ 
+ </LinearLayout>
+diff --git a/core/res/res/layout/keyguard_screen_unlock_landscape.xml b/core/res/res/layout/keyguard_screen_unlock_landscape.xml
+index b5cd442..22c1298 100644
+--- a/core/res/res/layout/keyguard_screen_unlock_landscape.xml
++++ b/core/res/res/layout/keyguard_screen_unlock_landscape.xml
+@@ -26,7 +26,7 @@
+     android:orientation="horizontal"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+-    android:background="#70000000"
++    android:background="#d024214a"
+         >
+ 
+     <!-- left side: instructions and emergency call button -->
+diff --git a/core/res/res/layout/keyguard_screen_unlock_portrait.xml b/core/res/res/layout/keyguard_screen_unlock_portrait.xml
+index 9ac0a47..e30e5ea 100644
+--- a/core/res/res/layout/keyguard_screen_unlock_portrait.xml
++++ b/core/res/res/layout/keyguard_screen_unlock_portrait.xml
+@@ -26,7 +26,7 @@
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:gravity="center_horizontal"
+-    android:background="#70000000"
++    android:background="#d024214a"
+     >
+ 
+     <RelativeLayout

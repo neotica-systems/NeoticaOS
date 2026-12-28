@@ -42,29 +42,31 @@ flowchart LR
 | `gingerbread-2.3` | Planned | `android-2.3.7_r1` | `arm926` / 256 MB | `320×480` | `toolchains/aosp-legacy-ubuntu1404` |
 | `ics-4.0` | Planned | `android-4.0.4_r2.1` | `cortex-a8` / 512 MB | `480×800` | `toolchains/aosp-legacy-ubuntu1404` |
 
-### What's Customized in `donut-1.6`
-- **Vendor Product Overlay (`targets/donut-1.6/vendor/neotica/`):**
-  - Inherits from `$(SRC_TARGET_DIR)/product/core.mk` with Goldfish `vold.conf`, input methods, and Pico TTS — cleanly omitting AOSP's silent `SdkSetup` and SDK test clutter (`ApiDemos`, `Development`, `CustomLocale`, `GestureBuilder`, `gpstest`, `GPSEnable`, `SoftKeyboard`).
-  - Sets `ro.product.brand=Neotica`, `ro.product.manufacturer=Neotica`, `ro.product.model=Neotica MiniDroid 1.6`, `ro.neotica.os=NeoticaOS`, `ro.neotica.version`, and `ro.neotica.ecosystem`.
+### What's Customized in `donut-1.6` & `froyo-2.2`
+- **Shared OS UI Components ([`neotica-systems/NeoticaUI`](https://github.com/neotica-systems/NeoticaUI)):**
+  - Fetched at build time from a pinned git tag/commit via `scripts/fetch-neotica-ui.sh` and installed across Android targets (`donut-1.6`, `froyo-2.2`, and future versions): `NeoticaUnlockSlider`, `NeoticaQuickToggles`, lockscreen & Quick Toggles drawables/icons, OpenGL ES boot animation textures, custom **Browser** & **Settings** icons (`mdpi` + `hdpi`), and the NeoticaOS monochrome shark wallpaper.
+- **Vendor Product Overlay (`targets/<target>/vendor/neotica/`):**
+  - Inherits from `$(SRC_TARGET_DIR)/product/core.mk` with Goldfish storage config (`vold.conf` / `vold.fstab`), input methods, and Pico TTS — cleanly omitting AOSP's silent `SdkSetup` / `Provision` and SDK test clutter (`ApiDemos`, `Development`, `CustomLocale`, `GestureBuilder`, `gpstest`, `GPSEnable`, `SoftKeyboard`).
+  - Sets `ro.product.brand=Neotica`, `ro.product.manufacturer=Neotica`, `ro.product.model=Neotica MiniDroid <ver>`, `ro.neotica.os=NeoticaOS`, `ro.neotica.version`, and `ro.neotica.ecosystem`.
   - Pre-installs **[NeoticaSetup](https://github.com/neotica-systems/NeoticaSetup)** (`/system/app/NeoticaSetup.apk` — first-boot Setup Wizard & Neotica Account onboarding), **[HoloMarket](https://github.com/neotica/HoloMarket)** (`/system/app/HoloMarket.apk`, SSO-enabled), and **[Neoverse](https://github.com/neotica/Neoverse)** (`/system/app/Neoverse.apk`, SSO-enabled) at build time with SHA-256 verification via `scripts/fetch-prebuilt-apps.sh`.
-- **Modern Root CA Trust Store (`targets/donut-1.6/overlay/dalvik/libcore/security/src/main/files/cacerts.bks`):**
-  - Bundles 80 modern Mozilla-trusted RSA root certificates (ISRG Root X1 / Let's Encrypt, DigiCert, Google Trust Services, GlobalSign, Sectigo, Amazon, etc.) in Android 1.6-compatible **BKS-v1** format via `scripts/generate-cacerts-bks.py`.
-- **Default Homescreen, Wallpaper & Icons (`targets/donut-1.6/patches/packages/apps/Launcher/`, `targets/donut-1.6/overlay/`):**
-  - Pins **HoloMarket** on the bottom row of the default homescreen directly next to **Browser** (`Phone | Contacts | Browser | HoloMarket`).
-  - Sets the custom NeoticaOS monochrome shark photo as the default wallpaper (`default_wallpaper.jpg`) and adds it first in the Launcher **Wallpaper gallery** (`WallpaperChooser`).
+- **Modern Root CA Trust Store (`targets/<target>/overlay/dalvik/libcore/security/src/main/files/cacerts.bks`):**
+  - Bundles 80 modern Mozilla-trusted RSA root certificates (ISRG Root X1 / Let's Encrypt, DigiCert, Google Trust Services, GlobalSign, Sectigo, Amazon, etc.) in Android 1.6/2.2-compatible **BKS-v1** format via `scripts/generate-cacerts-bks.py`.
+- **Default Homescreen, Wallpaper & Icons:**
+  - Pins **HoloMarket** alongside **Browser** on the default homescreen (`Launcher` on Donut, `Launcher2` on Froyo).
+  - Sets the custom NeoticaOS monochrome shark photo as the default wallpaper (`default_wallpaper.jpg`) and adds it first in the Launcher **Wallpaper gallery**.
   - Replaces the **Browser** and **Settings** launcher icons with NeoticaOS-styled indigo icons while keeping other stock AOSP app icons intact.
-- **On-Device-Only Search (`targets/donut-1.6/patches/build/`, `frameworks/base/`, `packages/apps/GlobalSearch/`, `packages/apps/Launcher/`):**
-  - Drops `GoogleSearch.apk` and removes Google web-search branding, suggestions, and settings; keeps `GlobalSearch.apk` for local search (apps, contacts, bookmarks, music) with a NeoticaOS-styled search widget (`Search this device`).
-- **SystemUI & Lockscreen (`targets/donut-1.6/patches/frameworks/base/`, `frameworks/policies/base/`, `targets/donut-1.6/overlay/`):**
+- **On-Device-Only Search:**
+  - Drops Google web-search branding, suggestions, and settings (`GlobalSearch.apk` on Donut, `QuickSearchBox.apk` on Froyo) with a NeoticaOS indigo search widget (`Search this device`).
+- **SystemUI & Lockscreen:**
   - Restyles the status bar (periwinkle-tinted light bar for legibility with stock icons) and notification shade (indigo header with a **Settings** gear button, **Quick Toggles** strip for **Wi-Fi**, **Sound**, **Brightness**, and **Rotation**, title bars, drag handle, and periwinkle-tinted rows).
-  - Redesigns the lockscreen with a translucent indigo wallpaper scrim, NeoticaOS wordmark, hero clock/date, charging/alarm info pills, a touch **Slide to unlock** emblem slider (with hardware Menu-key fallback), and retinted pattern/SIM unlock screens.
-  - Regeneratable assets via `scripts/generate-systemui-assets.py`.
-- **Custom NeoticaOS Boot Animation (`targets/donut-1.6/patches/frameworks/base/`, `targets/donut-1.6/overlay/`):**
+  - Redesigns the lockscreen with a translucent indigo wallpaper scrim, NeoticaOS wordmark, hero clock/date, charging/alarm info pills, the shared touch **Slide to unlock** emblem slider (with hardware Menu-key fallback), and retinted pattern/password/SIM unlock screens.
+  - Target-specific stock 9-patch recoloring via `scripts/generate-systemui-assets.py`.
+- **Custom NeoticaOS Boot Animation:**
   - Renders the **NeoticaOS** emblem inside a continuously orbiting shimmer frame, the **NeoticaOS** wordmark with a sweeping periwinkle-white glow, a looping 5-pill wave loader, and a subtle **Neotica Systems** footer using native OpenGL ES 1.0 (`glDrawTexiOES`) power-of-two textures.
-- **Settings (`targets/donut-1.6/patches/packages/apps/Settings/`):**
+- **Settings:**
   - Adds a top-level **Neotica Account** screen showing account status, username, ecosystem SSO status, **Sign in / Switch account**, and **Sign out** actions.
   - Adds **NeoticaOS version**, **Ecosystem**, and **Manufacturer** rows natively in **Settings → About phone**.
-- **Goldfish / QEMU 11 Compatibility (`targets/donut-1.6/patches/system/core/`):**
+- **Goldfish / QEMU 11 Compatibility:**
   - Sets `write /proc/cpu/alignment 2` in `init.rc` so ARMv5 unaligned accesses are fixed up by the kernel instead of raising `SIGBUS` under QEMU 11.
   - Fixes upstream Donut's `getprop.ro.kernel.android.qemud` typo in `init.goldfish.sh`.
 - **Open-Source Legacy Toolchain (`toolchains/aosp-legacy-ubuntu1404/Dockerfile`):**
@@ -78,7 +80,7 @@ flowchart LR
 ```text
 neotica-systems/NeoticaOS/
 ├── .github/workflows/
-│   ├── ci.yml                              # Path-filtered CI validation & firmware build
+│   ├── ci.yml                              # Path-filtered CI validation & firmware builds (donut-1.6 + froyo-2.2)
 │   └── release.yml                         # Publishes firmware tar.gz + build.prop + SHA256SUMS.txt
 ├── assets/
 │   └── branding/                           # Neotica, Neotica Systems, and NeoticaOS brand assets
@@ -88,17 +90,19 @@ neotica-systems/NeoticaOS/
 ├── scripts/
 │   ├── sync-aosp.py                        # Parallel shallow AOSP manifest syncer (Python 3)
 │   ├── apply-neotica.sh                    # Idempotent git-apply patcher + overlay/vendor installer
+│   ├── fetch-neotica-ui.sh                 # Fetches & verifies pinned neotica-systems/NeoticaUI shared UI components
 │   ├── fetch-prebuilt-apps.sh              # Fetches & SHA-256 verifies prebuilt apps (HoloMarket, Neoverse, NeoticaSetup)
 │   ├── generate-boot-assets.py             # Generates power-of-two NeoticaOS boot animation PNGs
-│   ├── generate-cacerts-bks.py             # Generates Android 1.6 compatible BKS-v1 modern RSA CA store
-│   ├── generate-systemui-assets.py         # Generates NeoticaOS status bar, shade, lockscreen, search & icon assets
+│   ├── generate-cacerts-bks.py             # Generates Android 1.6/2.2 compatible BKS-v1 modern RSA CA store
+│   ├── generate-systemui-assets.py         # Recolors target-specific stock AOSP status bar, shade & search 9-patches
 │   ├── build-firmware.sh                   # End-to-end Docker AOSP firmware builder
 │   └── pack-firmware.sh                    # Validates YAFFS2/ext4 + ramdisk & builds release .tar.gz
 └── targets/
-    └── donut-1.6/
-        ├── target.env                      # Target metadata (manifest tag, product, CPU, prebuilt apps)
+    ├── donut-1.6/                          # Android 1.6 (Donut / android-1.6_r2)
+    └── froyo-2.2/                          # Android 2.2.3 (Froyo / android-2.2.3_r2.1)
+        ├── target.env                      # Target metadata (manifest tag, product, NeoticaUI pin, prebuilt apps)
         ├── patches/                        # Git patches mapped 1:1 to AOSP repo paths
-        ├── overlay/                        # Binary asset overlays (boot animation, wallpaper, cacerts.bks)
+        ├── overlay/                        # Target-specific overlays (recolored 9-patches, cacerts.bks)
         └── vendor/neotica/                 # AOSP vendor product overlay
 ```
 

@@ -6,17 +6,20 @@ This repository builds custom AOSP firmware bundles for the **Neotica Retro Ecos
 
 ## Architecture & Build Pipeline
 
-Currently active target: **`donut-1.6`** (`android-1.6_r2`, Goldfish ARM926EJ-S, 128 MB RAM, 320×480 HVGA, YAFFS2).
+Currently active targets:
+- **`donut-1.6`** (`android-1.6_r2`, Goldfish ARM926EJ-S, 128 MB RAM, 320×480 HVGA, YAFFS2).
+- **`froyo-2.2`** (`android-2.2.3_r2.1`, Goldfish ARM926EJ-S, 256 MB RAM, 320×480 HVGA, YAFFS2).
 
-Build order (`scripts/build-firmware.sh donut-1.6`):
-1. `scripts/sync-aosp.py` — shallow-syncs upstream AOSP manifest (`android-1.6_r2_` / individual repo tag `android-1.6_r2`).
+Build order (`scripts/build-firmware.sh <target>`):
+1. `scripts/sync-aosp.py` — shallow-syncs upstream AOSP manifest (`android-1.6_r2_` / `android-2.2.3_r2.1`).
 2. `scripts/apply-neotica.sh` —
    - Applies every `*.patch` under `targets/<target>/patches/<aosp-repo-relpath>/` in **sorted filename order** via `git -C <repo> apply` (idempotent; skips already-applied patches via `git apply --reverse --check`).
-   - Copies `targets/<target>/overlay/` recursively over the AOSP tree (`cp -R`) — **overwrites existing files and adds new files** (binary PNGs, XML drawables/layouts, new Java classes, `cacerts.bks`).
+   - Copies `targets/<target>/overlay/` recursively over the AOSP tree (`cp -R`) — target-specific recolored stock PNGs/9-patches, layouts, and `cacerts.bks`.
    - Installs `targets/<target>/vendor/neotica/` into `<aosp>/vendor/neotica`.
-3. `scripts/fetch-prebuilt-apps.sh` — downloads & SHA-256 verifies prebuilt APKs pinned in `targets/donut-1.6/target.env` (`HoloMarket`, `Neoverse`, `NeoticaSetup`).
-4. Docker build (`toolchains/aosp-legacy-ubuntu1404/Dockerfile`, Ubuntu 14.04 + GCC 4.4 + OpenJDK 6 + GNU Make 3.81) compiles `neotica_donut-eng`.
-5. `scripts/pack-firmware.sh` — validates YAFFS2/ramdisk alignment, `build.prop` branding, preinstalled APKs, BKS-v1 `cacerts.bks`, absence of stripped SDK clutter (`ApiDemos`, `Development`, `CustomLocale`, `GestureBuilder`), and device-only search (`GlobalSearch.apk` present, `GoogleSearch.apk` absent).
+3. `scripts/fetch-neotica-ui.sh` — fetches the pinned revision of **`neotica-systems/NeoticaUI`** (`NEOTICA_UI_REPO`, `NEOTICA_UI_REF`, `NEOTICA_UI_COMMIT` in `target.env`, or local `NEOTICA_UI_DIR` override) and runs its `scripts/install-aosp.sh <target> <aosp_dir>` to install shared OS-level UI components (`NeoticaUnlockSlider`, `NeoticaQuickToggles`, lockscreen/QS drawables & strings, boot animation textures, Browser/Settings icons, and wallpaper).
+4. `scripts/fetch-prebuilt-apps.sh` — downloads & SHA-256 verifies prebuilt APKs pinned in `targets/<target>/target.env` (`HoloMarket`, `Neoverse`, `NeoticaSetup`).
+5. Docker build (`toolchains/aosp-legacy-ubuntu1404/Dockerfile`, Ubuntu 14.04 + GCC 4.4 + OpenJDK 6 + GNU Make 3.81) compiles `neotica_donut-eng` or `neotica_froyo-eng`.
+6. `scripts/pack-firmware.sh` — validates YAFFS2/ramdisk alignment, `build.prop` branding, preinstalled APKs, BKS-v1 `cacerts.bks`, absence of stripped SDK clutter (`ApiDemos`, `Development`, `CustomLocale`, `GestureBuilder`), and device-only search (`GlobalSearch.apk` on Donut / `QuickSearchBox.apk` on Froyo present, `GoogleSearch.apk` absent).
 
 ---
 
