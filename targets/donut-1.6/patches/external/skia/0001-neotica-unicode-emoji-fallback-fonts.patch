@@ -1,0 +1,81 @@
+diff --git a/src/core/SkUtils.cpp b/src/core/SkUtils.cpp
+index edc5b74..cfd9b4f 100644
+--- a/src/core/SkUtils.cpp
++++ b/src/core/SkUtils.cpp
+@@ -318,12 +318,12 @@ int SkUTF16_CountUnichars(const uint16_t src[], int numberOf16BitValues)
+     while (src < stop)
+     {
+         unsigned c = *src++;
+-        SkASSERT(!SkUTF16_IsLowSurrogate(c));
+         if (SkUTF16_IsHighSurrogate(c))
+         {
+-            SkASSERT(src < stop);
+-            c = *src++;
+-            SkASSERT(SkUTF16_IsLowSurrogate(c));
++            if (src < stop && SkUTF16_IsLowSurrogate(*src))
++            {
++                src++;
++            }
+         }
+         count += 1;
+     }
+@@ -337,15 +337,16 @@ SkUnichar SkUTF16_NextUnichar(const uint16_t** srcPtr)
+     const uint16_t* src = *srcPtr;
+     SkUnichar       c = *src++;
+     
+-    SkASSERT(!SkUTF16_IsLowSurrogate(c));
+     if (SkUTF16_IsHighSurrogate(c))
+     {
+-        unsigned c2 = *src++;
+-        SkASSERT(SkUTF16_IsLowSurrogate(c2));
+-        
+-        // c = ((c & 0x3FF) << 10) + (c2 & 0x3FF) + 0x10000
+-        // c = (((c & 0x3FF) + 64) << 10) + (c2 & 0x3FF)
+-        c = (c << 10) + c2 + (0x10000 - (0xD800 << 10) - 0xDC00);
++        unsigned c2 = *src;
++        if (SkUTF16_IsLowSurrogate(c2))
++        {
++            src++;
++            // c = ((c & 0x3FF) << 10) + (c2 & 0x3FF) + 0x10000
++            // c = (((c & 0x3FF) + 64) << 10) + (c2 & 0x3FF)
++            c = (c << 10) + c2 + (0x10000 - (0xD800 << 10) - 0xDC00);
++        }
+     }
+     *srcPtr = src;
+     return c;
+@@ -358,12 +359,14 @@ SkUnichar SkUTF16_PrevUnichar(const uint16_t** srcPtr)
+     const uint16_t* src = *srcPtr;
+     SkUnichar       c = *--src;
+     
+-    SkASSERT(!SkUTF16_IsHighSurrogate(c));
+     if (SkUTF16_IsLowSurrogate(c))
+     {
+-        unsigned c2 = *--src;
+-        SkASSERT(SkUTF16_IsHighSurrogate(c2));
+-        c = (c2 << 10) + c + (0x10000 - (0xD800 << 10) - 0xDC00);
++        unsigned c2 = *(src - 1);
++        if (SkUTF16_IsHighSurrogate(c2))
++        {
++            --src;
++            c = (c2 << 10) + c + (0x10000 - (0xD800 << 10) - 0xDC00);
++        }
+     }
+     *srcPtr = src;
+     return c;
+diff --git a/src/ports/SkFontHost_android.cpp b/src/ports/SkFontHost_android.cpp
+index e6d134a..5c146ab 100644
+--- a/src/ports/SkFontHost_android.cpp
++++ b/src/ports/SkFontHost_android.cpp
+@@ -414,7 +414,11 @@ static const FontInitRec gSystemFonts[] = {
+         them in the order we want them to be accessed by NextLogicalFont().
+      */
+     { "DroidSansJapanese.ttf",      gFBNames    },
+-    { "DroidSansFallback.ttf",      gFBNames    }
++    { "DroidSansFallback.ttf",      gFBNames    },
++    { "NotoSansFallback-Regular.ttf", gFBNames  },
++    { "OpenMoji-Black.ttf",         gFBNames    },
++    { "NotoSansSymbols-Regular.ttf", gFBNames   },
++    { "NotoSansSymbols2-Regular.ttf", gFBNames  }
+ };
+ 
+ #define DEFAULT_NAMES   gSansNames
