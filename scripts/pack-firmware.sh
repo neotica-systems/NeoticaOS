@@ -128,6 +128,20 @@ if [ -n "${NEOTICASETUP_APK_URL:-}" ] || [ -n "${NEOTICASETUP_APK_PATH:-}" ]; th
     echo "Verified pre-installed /system/app/NeoticaSetup.apk ($(wc -c < "$PRODUCT_OUT/system/app/NeoticaSetup.apk" | tr -d ' ') bytes) and SdkSetup absent"
 fi
 
+if [ -n "${NEOTICAKEYBOARD_APK_URL:-}" ] || [ -n "${NEOTICAKEYBOARD_APK_PATH:-}" ]; then
+    if [ ! -f "$PRODUCT_OUT/system/app/NeoticaKeyboard.apk" ]; then
+        echo "ERROR: Expected pre-installed NeoticaKeyboard missing at $PRODUCT_OUT/system/app/NeoticaKeyboard.apk" >&2
+        exit 1
+    fi
+    for stock_ime in LatinIME.apk PinyinIME.apk OpenWnn.apk; do
+        if [ -f "$PRODUCT_OUT/system/app/$stock_ime" ]; then
+            echo "ERROR: Stock AOSP IME should not be present when NeoticaKeyboard is installed: $PRODUCT_OUT/system/app/$stock_ime" >&2
+            exit 1
+        fi
+    done
+    echo "Verified pre-installed /system/app/NeoticaKeyboard.apk ($(wc -c < "$PRODUCT_OUT/system/app/NeoticaKeyboard.apk" | tr -d ' ') bytes) and stock IMEs absent"
+fi
+
 # Verify BKS-v1 root CA store when present
 if [ -f "$PRODUCT_OUT/system/etc/security/cacerts.bks" ]; then
     python3 -c '
@@ -159,15 +173,15 @@ if [ -f "$PRODUCT_OUT/system/app/GoogleSearch.apk" ]; then
 fi
 echo "Verified device-only search ($SEARCH_APK present, GoogleSearch.apk absent)"
 
-# Verify modern Unicode & monochrome Emoji 17.0 fallback fonts
-for font_file in NotoSansFallback-Regular.ttf OpenMoji-Black.ttf NotoSansSymbols-Regular.ttf NotoSansSymbols2-Regular.ttf; do
+# Verify modern Unicode, monochrome Emoji 17.0 & FH-LTR fallback fonts
+for font_file in NotoSansFallback-Regular.ttf OpenMoji-Black.ttf NotoSansSymbols-Regular.ttf NotoSansSymbols2-Regular.ttf FHLTR-Regular.ttf; do
     font_path="$PRODUCT_OUT/system/fonts/$font_file"
     if [ ! -s "$font_path" ]; then
-        echo "ERROR: Expected Unicode/Emoji fallback font missing or empty at $font_path" >&2
+        echo "ERROR: Expected Unicode/Emoji/FH-LTR fallback font missing or empty at $font_path" >&2
         exit 1
     fi
 done
-echo "Verified modern Unicode & Emoji fallback fonts in /system/fonts/"
+echo "Verified modern Unicode, Emoji & FH-LTR fallback fonts in /system/fonts/"
 
 echo "=== Packaging standalone NeoticaOS ${TARGET_ANDROID_VERSION} (${TARGET_CODENAME}) firmware bundle (${VERSION}) ==="
 mkdir -p "$DIST_DIR"

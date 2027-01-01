@@ -63,10 +63,10 @@ index edc5b74..cfd9b4f 100644
      *srcPtr = src;
      return c;
 diff --git a/src/ports/SkFontHost_android.cpp b/src/ports/SkFontHost_android.cpp
-index e6d134a..5c146ab 100644
+index e6d134a..a9f4f0b 100644
 --- a/src/ports/SkFontHost_android.cpp
 +++ b/src/ports/SkFontHost_android.cpp
-@@ -414,7 +414,11 @@ static const FontInitRec gSystemFonts[] = {
+@@ -414,7 +414,12 @@ static const FontInitRec gSystemFonts[] = {
          them in the order we want them to be accessed by NextLogicalFont().
       */
      { "DroidSansJapanese.ttf",      gFBNames    },
@@ -75,7 +75,8 @@ index e6d134a..5c146ab 100644
 +    { "NotoSansFallback-Regular.ttf", gFBNames  },
 +    { "OpenMoji-Black.ttf",         gFBNames    },
 +    { "NotoSansSymbols-Regular.ttf", gFBNames   },
-+    { "NotoSansSymbols2-Regular.ttf", gFBNames  }
++    { "NotoSansSymbols2-Regular.ttf", gFBNames  },
++    { "FHLTR-Regular.ttf",          gFBNames    }
  };
  
  #define DEFAULT_NAMES   gSansNames

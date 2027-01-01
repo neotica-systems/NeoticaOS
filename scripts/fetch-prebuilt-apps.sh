@@ -10,8 +10,10 @@ set -euo pipefail
 #   ./scripts/fetch-prebuilt-apps.sh <target> <aosp_dir>
 #
 # Optional local overrides (skip download):
-#   HOLOMARKET_APK_PATH  Path to a local HoloMarket APK
-#   NEOVERSE_APK_PATH    Path to a local Neoverse APK
+#   HOLOMARKET_APK_PATH       Path to a local HoloMarket APK
+#   NEOVERSE_APK_PATH         Path to a local Neoverse APK
+#   NEOTICASETUP_APK_PATH     Path to a local NeoticaSetup APK
+#   NEOTICAKEYBOARD_APK_PATH  Path to a local NeoticaKeyboard APK
 
 TARGET="${1:?Usage: fetch-prebuilt-apps.sh <target> <aosp_dir>}"
 AOSP_DIR="${2:?Usage: fetch-prebuilt-apps.sh <target> <aosp_dir>}"
@@ -112,3 +114,10 @@ fetch_prebuilt_apk \
     "${NEOTICASETUP_APK_URL:-}" \
     "${NEOTICASETUP_APK_SHA256:-}" \
     "${NEOTICASETUP_APK_PATH:-}"
+
+fetch_prebuilt_apk \
+    "NeoticaKeyboard" \
+    "${NEOTICAKEYBOARD_VERSION:-}" \
+    "${NEOTICAKEYBOARD_APK_URL:-}" \
+    "${NEOTICAKEYBOARD_APK_SHA256:-}" \
+    "${NEOTICAKEYBOARD_APK_PATH:-}"

@@ -68,6 +68,7 @@ Binary APKs are **never committed to git**. Instead, Neotica ecosystem apps are 
 | APK | Upstream Repo | Purpose & OS Integration |
 | --- | --- | --- |
 | `NeoticaSetup.apk` | `neotica-systems/NeoticaSetup` | Replaces AOSP's `SdkSetup.apk`. First-boot Setup Wizard & Neotica Account onboarding (`id.neotica.setup`). Exposes `NeoticaAccountProvider` (`content://id.neotica.setup.account/{profile,session}`, permission `id.neotica.permission.READ_NEOTICA_ACCOUNT`) for ecosystem-wide SSO. |
+| `NeoticaKeyboard.apk` | `neotica-systems/NeoticaKeyboard` | Universal `minSdk 4` IME (`id.neotica.keyboard/.NeoticaImeService`) with Neotica Indigo UI and Emoji 17.0 picker. Replaces AOSP's `LatinIME`, `PinyinIME`, and `OpenWnn`. |
 | `HoloMarket.apk` | `neotica/HoloMarket` | Retro app store. Pinned on the default homescreen dock (`Phone \| Contacts \| Browser \| HoloMarket` via `Launcher/0001`). Reads Neotica SSO from `NeoticaAccountProvider`. |
 | `Neoverse.apk` | `neotica/Neoverse` | Community/social client (`NeoverseLegacy`). Reads Neotica SSO from `NeoticaAccountProvider`. |
 
@@ -77,12 +78,12 @@ Binary APKs are **never committed to git**. Instead, Neotica ecosystem apps are 
 
 ### How to Add or Update a Prebuilt System App
 1. **Pin version, release URL, and SHA-256** in `targets/donut-1.6/target.env` (`<APP>_VERSION`, `<APP>_APK_URL`, `<APP>_APK_SHA256`).
-2. **Stage in `scripts/fetch-prebuilt-apps.sh`** — calls `fetch_prebuilt_apk` to download, verify SHA-256, and copy into `<aosp>/vendor/neotica/prebuilt/<App>.apk`. Local builds can skip download with `<APP>_APK_PATH=/path/to/app.apk` (`HOLOMARKET_APK_PATH`, `NEOVERSE_APK_PATH`, `NEOTICASETUP_APK_PATH`).
+2. **Stage in `scripts/fetch-prebuilt-apps.sh`** — calls `fetch_prebuilt_apk` to download, verify SHA-256, and copy into `<aosp>/vendor/neotica/prebuilt/<App>.apk`. Local builds can skip download with `<APP>_APK_PATH=/path/to/app.apk` (`HOLOMARKET_APK_PATH`, `NEOVERSE_APK_PATH`, `NEOTICASETUP_APK_PATH`, `NEOTICAKEYBOARD_APK_PATH`).
 3. **Copy into `/system/app/`** via `PRODUCT_COPY_FILES` in `targets/donut-1.6/vendor/neotica/products/neotica_donut.mk`.
 4. **Assert presence in `scripts/pack-firmware.sh`** so CI fails if the APK is missing from `$PRODUCT_OUT/system/app/`.
 
 ### Stripped vs. Kept AOSP System Apps
-- **Omitted / stripped:** `SdkSetup.apk` (omitted by inheriting `core.mk` instead of `sdk.mk`), `GoogleSearch.apk` (removed via `build/0003`), and SDK test clutter (`ApiDemos`, `Development`, `CustomLocale`, `GestureBuilder`, `gpstest`, `GPSEnable`, `SoftKeyboard`).
+- **Omitted / stripped:** `SdkSetup.apk` (omitted by inheriting `core.mk` instead of `sdk.mk`), stock AOSP IMEs (`LatinIME`, `PinyinIME`, `OpenWnn` — replaced by `NeoticaKeyboard.apk`), `GoogleSearch.apk` (removed via `build/0003`), and SDK test clutter (`ApiDemos`, `Development`, `CustomLocale`, `GestureBuilder`, `gpstest`, `GPSEnable`, `SoftKeyboard`).
 - **Kept & customized:** `GlobalSearch.apk` (pinned in `neotica_donut.mk` for on-device-only search), `Launcher.apk`, `Settings.apk`, and `Browser.apk` (custom NeoticaOS icon).
 
 ---
@@ -106,7 +107,7 @@ Binary APKs are **never committed to git**. Instead, Neotica ecosystem apps are 
    - **Launcher icons:** Keep stock AOSP icons except custom NeoticaOS icons for **Browser** and **Settings** (`HoloMarket` and `Neoverse` keep their own APK icons).
    - **Keyguard / Lockscreen:** `LockPatternKeyguardView` already paints the user wallpaper behind `LockScreen`, so `keyguard_screen_lock.xml` only needs a translucent scrim background (`@drawable/neotica_lock_scrim`). Always keep all view IDs bound by `LockScreen.java` in both portrait and `layout-land/` layouts, and keep the hardware **Menu** key working as an unlock fallback alongside `NeoticaUnlockSlider`.
 7. **Skia 16-bit glyph ID ceiling & FreeType 2.3 fonts:**
-   - In Android 1.6–2.2, `SkScalerContext::charToGlyphID()` sums `numGlyphs` across the base font and all fallback fonts into a 16-bit glyph ID (`<= 65,535`; anything above returns `0`/tofu). Stock Froyo already uses 52,012 glyphs (leaving 13,523 headroom), so fallback fonts in `NeoticaUI/fonts/` must stay static `glyf` TrueType outlines, decomposed to simple contours, and deduplicated via `NeoticaUI/scripts/prepare-unicode-fonts.py` (currently ~6,829 glyphs total).
+   - In Android 1.6–2.2, `SkScalerContext::charToGlyphID()` sums `numGlyphs` across the base font and all fallback fonts into a 16-bit glyph ID (`<= 65,535`; anything above returns `0`/tofu). Stock Froyo already uses 52,012 glyphs (leaving 13,523 headroom), so fallback fonts in `NeoticaUI/fonts/` (`NotoSansFallback-Regular.ttf`, `OpenMoji-Black.ttf`, `NotoSansSymbols-Regular.ttf`, `NotoSansSymbols2-Regular.ttf`, `FHLTR-Regular.ttf`) must stay static `glyf` TrueType outlines, decomposed to simple contours, and deduplicated via `NeoticaUI/scripts/prepare-unicode-fonts.py` (currently 6,500 glyphs total).
 
 ---
 
