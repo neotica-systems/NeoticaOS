@@ -63,10 +63,10 @@ index a88233f..fe12c8c 100644
      *srcPtr = src;
      return c;
 diff --git a/src/ports/SkFontHost_android.cpp b/src/ports/SkFontHost_android.cpp
-index f50e359..4fc5c7f 100644
+index f50e359..c768067 100644
 --- a/src/ports/SkFontHost_android.cpp
 +++ b/src/ports/SkFontHost_android.cpp
-@@ -422,7 +422,11 @@ static const FontInitRec gSystemFonts[] = {
+@@ -422,7 +422,12 @@ static const FontInitRec gSystemFonts[] = {
      { "DroidSansHebrew.ttf",        gFBNames    },
      { "DroidSansThai.ttf",          gFBNames    },
      { "DroidSansJapanese.ttf",      gFBNames    },
@@ -75,7 +75,8 @@ index f50e359..4fc5c7f 100644
 +    { "NotoSansFallback-Regular.ttf", gFBNames  },
 +    { "OpenMoji-Black.ttf",         gFBNames    },
 +    { "NotoSansSymbols-Regular.ttf", gFBNames   },
-+    { "NotoSansSymbols2-Regular.ttf", gFBNames  }
++    { "NotoSansSymbols2-Regular.ttf", gFBNames  },
++    { "FHLTR-Regular.ttf",          gFBNames    }
  };
  
  #define DEFAULT_NAMES   gSansNames

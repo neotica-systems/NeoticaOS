@@ -1,0 +1,28 @@
+diff --git a/packages/SettingsProvider/res/values/defaults.xml b/packages/SettingsProvider/res/values/defaults.xml
+index 8349fe6..e996737 100644
+--- a/packages/SettingsProvider/res/values/defaults.xml
++++ b/packages/SettingsProvider/res/values/defaults.xml
+@@ -72,4 +72,7 @@
+ 
+     <!-- Default for Settings.System.VIBRATE_IN_SILENT -->
+     <bool name="def_vibrate_in_silent">true</bool>
++
++    <string name="def_enabled_input_methods" translatable="false">id.neotica.keyboard/.NeoticaImeService</string>
++    <string name="def_default_input_method" translatable="false">id.neotica.keyboard/.NeoticaImeService</string>
+ </resources>
+diff --git a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+index dab7601..bd01ef4 100644
+--- a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
++++ b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+@@ -1163,6 +1163,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
+     
+             loadBooleanSetting(stmt, Settings.Secure.MOUNT_UMS_NOTIFY_ENABLED,
+                     R.bool.def_mount_ums_notify_enabled);
++
++            loadStringSetting(stmt, Settings.Secure.ENABLED_INPUT_METHODS,
++                    R.string.def_enabled_input_methods);
++            loadStringSetting(stmt, Settings.Secure.DEFAULT_INPUT_METHOD,
++                    R.string.def_default_input_method);
+         } finally {
+             if (stmt != null) stmt.close();
+         }

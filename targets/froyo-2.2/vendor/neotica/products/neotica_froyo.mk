@@ -43,12 +43,13 @@ PRODUCT_COPY_FILES += \
     vendor/neotica/prebuilt/NeoticaSetup.apk:system/app/NeoticaSetup.apk \
     vendor/neotica/prebuilt/NeoticaKeyboard.apk:system/app/NeoticaKeyboard.apk
 
-# Modern Unicode & monochrome Emoji 17.0 fallback fonts (installed by NeoticaUI)
+# Modern Unicode, monochrome Emoji 17.0 & FH-LTR fallback fonts (installed by NeoticaUI)
 PRODUCT_COPY_FILES += \
     vendor/neotica/fonts/NotoSansFallback-Regular.ttf:system/fonts/NotoSansFallback-Regular.ttf \
     vendor/neotica/fonts/OpenMoji-Black.ttf:system/fonts/OpenMoji-Black.ttf \
     vendor/neotica/fonts/NotoSansSymbols-Regular.ttf:system/fonts/NotoSansSymbols-Regular.ttf \
-    vendor/neotica/fonts/NotoSansSymbols2-Regular.ttf:system/fonts/NotoSansSymbols2-Regular.ttf
+    vendor/neotica/fonts/NotoSansSymbols2-Regular.ttf:system/fonts/NotoSansSymbols2-Regular.ttf \
+    vendor/neotica/fonts/FHLTR-Regular.ttf:system/fonts/FHLTR-Regular.ttf
 
 # Include available languages for Pico TTS in the system image
 include external/svox/pico/lang/PicoLangDeDeInSystem.mk
