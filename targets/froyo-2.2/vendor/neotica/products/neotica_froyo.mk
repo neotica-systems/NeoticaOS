@@ -27,13 +27,7 @@ PRODUCT_PACKAGES += \
     Mms \
     QuickSearchBox \
     Settings \
-    sqlite3 \
-    LatinIME \
-    PinyinIME \
-    OpenWnn \
-    libWnnEngDic \
-    libWnnJpnDic \
-    libwnndict
+    sqlite3
 
 # Goldfish SD card volume config (goldfish_mmc.0 -> /mnt/sdcard) + UI/camera sounds
 PRODUCT_COPY_FILES += \
@@ -46,7 +40,8 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     vendor/neotica/prebuilt/HoloMarket.apk:system/app/HoloMarket.apk \
     vendor/neotica/prebuilt/Neoverse.apk:system/app/Neoverse.apk \
-    vendor/neotica/prebuilt/NeoticaSetup.apk:system/app/NeoticaSetup.apk
+    vendor/neotica/prebuilt/NeoticaSetup.apk:system/app/NeoticaSetup.apk \
+    vendor/neotica/prebuilt/NeoticaKeyboard.apk:system/app/NeoticaKeyboard.apk
 
 # Modern Unicode & monochrome Emoji 17.0 fallback fonts (installed by NeoticaUI)
 PRODUCT_COPY_FILES += \

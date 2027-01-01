@@ -128,6 +128,20 @@ if [ -n "${NEOTICASETUP_APK_URL:-}" ] || [ -n "${NEOTICASETUP_APK_PATH:-}" ]; th
     echo "Verified pre-installed /system/app/NeoticaSetup.apk ($(wc -c < "$PRODUCT_OUT/system/app/NeoticaSetup.apk" | tr -d ' ') bytes) and SdkSetup absent"
 fi
 
+if [ -n "${NEOTICAKEYBOARD_APK_URL:-}" ] || [ -n "${NEOTICAKEYBOARD_APK_PATH:-}" ]; then
+    if [ ! -f "$PRODUCT_OUT/system/app/NeoticaKeyboard.apk" ]; then
+        echo "ERROR: Expected pre-installed NeoticaKeyboard missing at $PRODUCT_OUT/system/app/NeoticaKeyboard.apk" >&2
+        exit 1
+    fi
+    for stock_ime in LatinIME.apk PinyinIME.apk OpenWnn.apk; do
+        if [ -f "$PRODUCT_OUT/system/app/$stock_ime" ]; then
+            echo "ERROR: Stock AOSP IME should not be present when NeoticaKeyboard is installed: $PRODUCT_OUT/system/app/$stock_ime" >&2
+            exit 1
+        fi
+    done
+    echo "Verified pre-installed /system/app/NeoticaKeyboard.apk ($(wc -c < "$PRODUCT_OUT/system/app/NeoticaKeyboard.apk" | tr -d ' ') bytes) and stock IMEs absent"
+fi
+
 # Verify BKS-v1 root CA store when present
 if [ -f "$PRODUCT_OUT/system/etc/security/cacerts.bks" ]; then
     python3 -c '
