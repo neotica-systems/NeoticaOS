@@ -1,8 +1,8 @@
 diff --git a/core/jni/android/graphics/Paint.cpp b/core/jni/android/graphics/Paint.cpp
-index c8f4fa4..f0f0193 100644
+index c8f4fa4..b0ea149 100644
 --- a/core/jni/android/graphics/Paint.cpp
 +++ b/core/jni/android/graphics/Paint.cpp
-@@ -365,15 +365,38 @@ public:
+@@ -365,15 +365,18 @@ public:
      }
      
      static int dotextwidths(JNIEnv* env, SkPaint* paint, const jchar text[], int count, jfloatArray widths) {
@@ -15,32 +15,12 @@ index c8f4fa4..f0f0193 100644
  
 -        count = paint->getTextWidths(text, count << 1, scalarArray);        
 -        for (int i = 0; i < count; i++) {
-+        int glyphCount = paint->getTextWidths(text, count << 1, scalarArray);
-+        for (int i = 0; i < glyphCount; i++) {
++        int n = paint->getTextWidthsUTF16(text, count, scalarArray);
++        for (int i = 0; i < n; i++) {
              widthsArray[i] = SkScalarToFloat(scalarArray[i]);
          }
 -        return count;
-+        if (glyphCount < count) {
-+            // Expand UTF-16 surrogate pairs in-place so each char index has an
-+            // aligned width: [glyphWidth, 0.0f] for every high+low surrogate pair.
-+            int dst = count - 1;
-+            int src = glyphCount - 1;
-+            while (dst >= 0 && src >= 0) {
-+                if (dst > 0 &&
-+                    (text[dst] & 0xFC00) == 0xDC00 &&
-+                    (text[dst - 1] & 0xFC00) == 0xD800) {
-+                    widthsArray[dst--] = 0.0f;
-+                    widthsArray[dst--] = widthsArray[src--];
-+                } else {
-+                    widthsArray[dst--] = widthsArray[src--];
-+                }
-+            }
-+            while (dst >= 0) {
-+                widthsArray[dst--] = 0.0f;
-+            }
-+            return count;
-+        }
-+        return glyphCount;
++        return n;
      }
      
      static int getTextWidths___CII_F(JNIEnv* env, jobject clazz, SkPaint* paint, jcharArray text, int index, int count, jfloatArray widths) {

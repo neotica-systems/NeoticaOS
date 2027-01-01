@@ -173,15 +173,22 @@ if [ -f "$PRODUCT_OUT/system/app/GoogleSearch.apk" ]; then
 fi
 echo "Verified device-only search ($SEARCH_APK present, GoogleSearch.apk absent)"
 
-# Verify modern Unicode, monochrome Emoji 17.0 & FH-LTR fallback fonts
-for font_file in NotoSansFallback-Regular.ttf OpenMoji-Black.ttf NotoSansSymbols-Regular.ttf NotoSansSymbols2-Regular.ttf FHLTR-Regular.ttf; do
+# Verify modern Unicode, dual-mode Color/Mono Emoji 18.0 (NeoticaEmoji) & FH-LTR fallback fonts
+for font_file in NeoticaEmoji.ttf NotoSansFallback-Regular.ttf NotoSansSymbols-Regular.ttf NotoSansSymbols2-Regular.ttf FHLTR-Regular.ttf; do
     font_path="$PRODUCT_OUT/system/fonts/$font_file"
     if [ ! -s "$font_path" ]; then
         echo "ERROR: Expected Unicode/Emoji/FH-LTR fallback font missing or empty at $font_path" >&2
         exit 1
     fi
 done
-echo "Verified modern Unicode, Emoji & FH-LTR fallback fonts in /system/fonts/"
+if [ -f "$PRODUCT_OUT/system/fonts/OpenMoji-Black.ttf" ]; then
+    echo "ERROR: Legacy OpenMoji-Black.ttf should not be present when NeoticaEmoji.ttf is installed" >&2
+    exit 1
+fi
+grep -q "^ro.neotica.color_emoji=1$" "$BUILD_PROP_SRC"
+grep -q "^ro.neotica.emoji_sequences=1$" "$BUILD_PROP_SRC"
+grep -q "^persist.neotica.emoji_style=color$" "$BUILD_PROP_SRC"
+echo "Verified NeoticaEmoji.ttf (dual-mode Color+Mono Emoji 18.0), color_emoji properties, and Unicode/FH-LTR fallback fonts"
 
 echo "=== Packaging standalone NeoticaOS ${TARGET_ANDROID_VERSION} (${TARGET_CODENAME}) firmware bundle (${VERSION}) ==="
 mkdir -p "$DIST_DIR"

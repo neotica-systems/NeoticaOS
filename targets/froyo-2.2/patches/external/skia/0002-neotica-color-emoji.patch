@@ -1,0 +1,821 @@
+diff --git a/Android.mk b/Android.mk
+index a63a0f1..1d20e14 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -88,6 +88,7 @@ LOCAL_SRC_FILES:= \
+ 	src/ports/SkFontHost_android.cpp \
+ 	src/ports/SkFontHost_gamma.cpp \
+ 	src/ports/SkFontHost_FreeType.cpp \
++	src/ports/SkNeoticaColorEmoji.cpp \
+ 	src/ports/SkFontHost_tables.cpp \
+ 	src/ports/SkGlobals_global.cpp \
+ 	src/ports/SkImageRef_ashmem.cpp \
+diff --git a/include/core/SkMask.h b/include/core/SkMask.h
+index 608010d..8271ddd 100644
+--- a/include/core/SkMask.h
++++ b/include/core/SkMask.h
+@@ -46,10 +46,11 @@ struct SkMask {
+ 
+         kHorizontalLCD_Format, //!< 4 bytes/pixel: a/r/g/b
+         kVerticalLCD_Format, //!< 4 bytes/pixel: a/r/g/b
++        kARGB32_Format,      //!< 4 bytes/pixel: premultiplied SkPMColor
+     };
+ 
+     enum {
+-        kCountMaskFormats = kVerticalLCD_Format + 1
++        kCountMaskFormats = kARGB32_Format + 1
+     };
+ 
+     uint8_t*    fImage;
+@@ -95,6 +96,17 @@ struct SkMask {
+         return fImage + x - fBounds.fLeft + (y - fBounds.fTop) * fRowBytes;
+     }
+ 
++    /** Returns the address of the specified 32-bit premultiplied pixel.
++        Asserts that the mask is kARGB32_Format, and that x,y are in range.
++    */
++    uint32_t* getAddr32(int x, int y) const {
++        SkASSERT(fFormat == kARGB32_Format);
++        SkASSERT(fBounds.contains(x, y));
++        SkASSERT(fImage != NULL);
++        return reinterpret_cast<uint32_t*>(fImage + (y - fBounds.fTop) * fRowBytes) +
++               (x - fBounds.fLeft);
++    }
++
+     /** Return an address into the 32-bit plane of an LCD or VerticalLCD mask
+         for the given position.
+     */
+diff --git a/include/core/SkPaint.h b/include/core/SkPaint.h
+index 5fef527..8a90694 100644
+--- a/include/core/SkPaint.h
++++ b/include/core/SkPaint.h
+@@ -799,6 +799,13 @@ public:
+     int getTextWidths(const void* text, size_t byteLength, SkScalar widths[],
+                       SkRect bounds[] = NULL) const;
+ 
++    /** NeoticaOS: Measure UTF-16 text with emoji sequence shaping and return
++        one width slot per UTF-16 code unit (cluster advance on first unit, 0 on
++        trailing surrogate / modifier / ZWJ units). Returns utf16Count.
++    */
++    int getTextWidthsUTF16(const uint16_t text[], int utf16Count,
++                           SkScalar widths[]) const;
++
+     /** Return the path (outline) for the specified text.
+         Note: just like SkCanvas::drawText, this will respect the Align setting
+               in the paint.
+diff --git a/include/core/SkScalerContext.h b/include/core/SkScalerContext.h
+index 59d7125..f9c5252 100644
+--- a/include/core/SkScalerContext.h
++++ b/include/core/SkScalerContext.h
+@@ -47,6 +47,8 @@ struct SkGlyph {
+         unsigned rb = fWidth;
+         if (SkMask::kBW_Format == fMaskFormat) {
+             rb = (rb + 7) >> 3;
++        } else if (SkMask::kARGB32_Format == fMaskFormat) {
++            rb <<= 2;
+         } else {
+             rb = SkAlign4(rb);
+         }
+@@ -157,6 +159,10 @@ public:
+         kEmbeddedBitmapText_Flag = 0x40,
+         kEmbolden_Flag      = 0x80,
+     };
++
++    enum NeoticaFlags {
++        kColorEmoji_NeoticaFlag = 0x01,
++    };
+ private:
+     enum {
+         kHintingMask = kHintingBit1_Flag | kHintingBit2_Flag
+@@ -171,6 +177,7 @@ public:
+         uint8_t     fMaskFormat;
+         uint8_t     fStrokeJoin;
+         uint8_t     fFlags;
++        uint32_t    fNeoticaFlags;
+         // Warning: when adding members note that the size of this structure
+         // must be a multiple of 4. SkDescriptor requires that its arguments be
+         // multiples of four and this structure is put in an SkDescriptor in
+@@ -211,6 +218,8 @@ public:
+         base-glyph-count to know how to translate back into local glyph space.
+      */
+     uint16_t    charToGlyphID(SkUnichar uni);
++    bool        matchEmojiSequence(const uint32_t* cps, int maxLen,
++                                   int* outConsumedCps, uint16_t* outGlyphID);
+ 
+     /** Map the glyphID to its glyph index, and then to its char code. Unmapped
+         glyphs return zero.
+@@ -234,6 +243,10 @@ protected:
+ 
+     virtual unsigned generateGlyphCount() const = 0;
+     virtual uint16_t generateCharToGlyph(SkUnichar) = 0;
++    virtual bool generateMatchSequence(const uint32_t* /*cps*/, int /*maxLen*/,
++                                       int* /*outConsumedCps*/, uint16_t* /*outLocalGlyphID*/) {
++        return false;
++    }
+     virtual void generateAdvance(SkGlyph*) = 0;
+     virtual void generateMetrics(SkGlyph*) = 0;
+     virtual void generateImage(const SkGlyph&) = 0;
+diff --git a/src/core/SkBlitter.cpp b/src/core/SkBlitter.cpp
+index 930f9bf..ff5406b 100644
+--- a/src/core/SkBlitter.cpp
++++ b/src/core/SkBlitter.cpp
+@@ -16,6 +16,7 @@
+ */
+ 
+ #include "SkBlitter.h"
++#include "SkNeoticaColorEmoji.h"
+ #include "SkAntiRun.h"
+ #include "SkColor.h"
+ #include "SkColorFilter.h"
+@@ -109,6 +110,12 @@ void SkBlitter::blitMask(const SkMask& mask, const SkIRect& clip)
+ {
+     SkASSERT(mask.fBounds.contains(clip));
+ 
++    if (mask.fFormat == SkMask::kARGB32_Format)
++    {
++        SkNeotica_BlitColorMaskGeneric(this, mask, clip);
++        return;
++    }
++
+     if (mask.fFormat == SkMask::kBW_Format)
+     {
+         int cx = clip.fLeft;
+diff --git a/src/core/SkBlitter_4444.cpp b/src/core/SkBlitter_4444.cpp
+index 81bbc48..6023a2a 100644
+--- a/src/core/SkBlitter_4444.cpp
++++ b/src/core/SkBlitter_4444.cpp
+@@ -16,6 +16,7 @@
+  */
+ 
+ #include "SkCoreBlitters.h"
++#include "SkNeoticaColorEmoji.h"
+ #include "SkColorPriv.h"
+ #include "SkDither.h"
+ #include "SkShader.h"
+@@ -343,6 +344,10 @@ void SkARGB4444_Blitter::blitMask(const SkMask& mask, const SkIRect& clip)
+         return;
+     }
+     
++    if (mask.fFormat == SkMask::kARGB32_Format) {
++        SkNeotica_BlitColorMaskTo4444(fDevice, mask, clip, (unsigned)fScale16 << 4);
++        return;
++    }
+     if (mask.fFormat == SkMask::kBW_Format) {
+         if (16 == fScale16) {
+             SkARGB4444_BlitBW(fDevice, mask, clip, fPMColor16);
+diff --git a/src/core/SkBlitter_A8.cpp b/src/core/SkBlitter_A8.cpp
+index 18b0881..f371a9c 100644
+--- a/src/core/SkBlitter_A8.cpp
++++ b/src/core/SkBlitter_A8.cpp
+@@ -16,6 +16,7 @@
+ */
+ 
+ #include "SkCoreBlitters.h"
++#include "SkNeoticaColorEmoji.h"
+ #include "SkColorPriv.h"
+ #include "SkShader.h"
+ #include "SkXfermode.h"
+@@ -140,6 +141,12 @@ void SkA8_Blitter::blitMask(const SkMask& mask, const SkIRect& clip)
+     if (fSrcA == 0)
+         return;
+ 
++    if (mask.fFormat == SkMask::kARGB32_Format)
++    {
++        SkNeotica_BlitColorMaskToA8(fDevice, mask, clip, SkAlpha255To256(fSrcA));
++        return;
++    }
++
+     if (mask.fFormat == SkMask::kBW_Format)
+     {
+         if (fSrcA == 0xFF)
+@@ -359,7 +366,7 @@ void SkA8_Shader_Blitter::blitAntiH(int x, int y, const SkAlpha antialias[], con
+ 
+ void SkA8_Shader_Blitter::blitMask(const SkMask& mask, const SkIRect& clip)
+ {
+-    if (mask.fFormat == SkMask::kBW_Format)
++    if (mask.fFormat == SkMask::kBW_Format || mask.fFormat == SkMask::kARGB32_Format)
+     {
+         this->INHERITED::blitMask(mask, clip);
+         return;
+diff --git a/src/core/SkBlitter_ARGB32.cpp b/src/core/SkBlitter_ARGB32.cpp
+index 37bd0da..5edcd7a 100644
+--- a/src/core/SkBlitter_ARGB32.cpp
++++ b/src/core/SkBlitter_ARGB32.cpp
+@@ -16,6 +16,7 @@
+ */
+ 
+ #include "SkCoreBlitters.h"
++#include "SkNeoticaColorEmoji.h"
+ #include "SkColorPriv.h"
+ #include "SkShader.h"
+ #include "SkUtils.h"
+@@ -151,6 +152,10 @@ void SkARGB32_Blitter::blitMask(const SkMask& mask, const SkIRect& clip) {
+         return;
+     }
+ 
++    if (mask.fFormat == SkMask::kARGB32_Format) {
++        SkNeotica_BlitColorMaskToARGB32(fDevice, mask, clip, SkAlpha255To256(fSrcA));
++        return;
++    }
+     if (mask.fFormat == SkMask::kBW_Format) {
+         SkARGB32_BlendBW(fDevice, mask, clip, fPMColor, SkAlpha255To256(255 - fSrcA));
+         return;
+@@ -183,6 +188,10 @@ void SkARGB32_Opaque_Blitter::blitMask(const SkMask& mask,
+                                        const SkIRect& clip) {
+     SkASSERT(mask.fBounds.contains(clip));
+ 
++    if (mask.fFormat == SkMask::kARGB32_Format) {
++        SkNeotica_BlitColorMaskToARGB32(fDevice, mask, clip, 256);
++        return;
++    }
+     if (mask.fFormat == SkMask::kBW_Format) {
+         SkARGB32_BlitBW(fDevice, mask, clip, fPMColor);
+         return;
+@@ -300,6 +309,10 @@ void SkARGB32_Blitter::blitRect(int x, int y, int width, int height) {
+ void SkARGB32_Black_Blitter::blitMask(const SkMask& mask, const SkIRect& clip) {
+     SkASSERT(mask.fBounds.contains(clip));
+ 
++    if (mask.fFormat == SkMask::kARGB32_Format) {
++        SkNeotica_BlitColorMaskToARGB32(fDevice, mask, clip, 256);
++        return;
++    }
+     if (mask.fFormat == SkMask::kBW_Format) {
+         SkPMColor black = (SkPMColor)(SK_A32_MASK << SK_A32_SHIFT);
+ 
+diff --git a/src/core/SkBlitter_RGB16.cpp b/src/core/SkBlitter_RGB16.cpp
+index 882866b..df36fdf 100644
+--- a/src/core/SkBlitter_RGB16.cpp
++++ b/src/core/SkBlitter_RGB16.cpp
+@@ -17,6 +17,7 @@
+ 
+ #include "SkBlitRow.h"
+ #include "SkCoreBlitters.h"
++#include "SkNeoticaColorEmoji.h"
+ #include "SkColorPriv.h"
+ #include "SkDither.h"
+ #include "SkShader.h"
+@@ -205,6 +206,10 @@ static inline black_8_pixels(U8CPU mask, uint16_t dst[])
+ void SkRGB16_Black_Blitter::blitMask(const SkMask& SK_RESTRICT mask,
+                                      const SkIRect& SK_RESTRICT clip)
+                                      SK_RESTRICT {
++    if (mask.fFormat == SkMask::kARGB32_Format) {
++        SkNeotica_BlitColorMaskToRGB16(fDevice, mask, clip, 256);
++        return;
++    }
+     if (mask.fFormat == SkMask::kBW_Format) {
+         SkRGB16_Black_BlitBW(fDevice, mask, clip);
+     } else {
+@@ -374,6 +379,10 @@ static U16CPU blend_compact(uint32_t src32, uint32_t dst32, unsigned scale5) {
+ 
+ void SkRGB16_Opaque_Blitter::blitMask(const SkMask& SK_RESTRICT mask,
+                                       const SkIRect& SK_RESTRICT clip) SK_RESTRICT {
++    if (mask.fFormat == SkMask::kARGB32_Format) {
++        SkNeotica_BlitColorMaskToRGB16(fDevice, mask, clip, 256);
++        return;
++    }
+     if (mask.fFormat == SkMask::kBW_Format) {
+         SkRGB16_BlitBW(fDevice, mask, clip, fColor16);
+         return;
+@@ -634,6 +643,10 @@ static inline void blend_8_pixels(U8CPU bw, uint16_t dst[], unsigned dst_scale,
+ 
+ void SkRGB16_Blitter::blitMask(const SkMask& SK_RESTRICT mask,
+                                const SkIRect& SK_RESTRICT clip) SK_RESTRICT {
++    if (mask.fFormat == SkMask::kARGB32_Format) {
++        SkNeotica_BlitColorMaskToRGB16(fDevice, mask, clip, fScale);
++        return;
++    }
+     if (mask.fFormat == SkMask::kBW_Format) {
+         SkRGB16_BlendBW(fDevice, mask, clip, 256 - fScale, fColor16);
+         return;
+diff --git a/src/core/SkDraw.cpp b/src/core/SkDraw.cpp
+index 45b4c35..59f3f95 100644
+--- a/src/core/SkDraw.cpp
++++ b/src/core/SkDraw.cpp
+@@ -1181,6 +1181,7 @@ void SkDraw::drawSprite(const SkBitmap& bitmap, int x, int y,
+ 
+ #include "SkScalerContext.h"
+ #include "SkGlyphCache.h"
++#include "SkNeoticaColorEmoji.h"
+ #include "SkUtils.h"
+ 
+ static void measure_text(SkGlyphCache* cache, SkDrawCacheProc glyphCacheProc,
+@@ -1447,6 +1448,28 @@ void SkDraw::drawText(const char text[], size_t byteLength,
+         return;
+     }
+ 
++    if (paint.getTextEncoding() == SkPaint::kUTF16_TextEncoding && (byteLength & 1) == 0 &&
++        SkNeotica_MayHaveEmojiSequenceUTF16((const uint16_t*)text, (int)(byteLength >> 1))) {
++        int charCount = (int)(byteLength >> 1);
++        SkAutoSTMalloc<128, uint16_t> glyphs(charCount);
++        bool didMerge = false;
++        int glyphCount = 0;
++        {
++            SkAutoGlyphCache shapeCache(paint, fMatrix);
++            glyphCount = SkNeotica_ShapeUTF16(
++                shapeCache.getCache(), (const uint16_t*)text, charCount,
++                glyphs.get(), NULL, &didMerge);
++        }
++        if (didMerge) {
++            SkPaint glyphPaint(paint);
++            glyphPaint.setTextEncoding(SkPaint::kGlyphID_TextEncoding);
++            this->drawText((const char*)glyphs.get(),
++                           (size_t)glyphCount * sizeof(uint16_t),
++                           x, y, glyphPaint);
++            return;
++        }
++    }
++
+     SkScalar    underlineWidth = 0;
+     SkPoint     underlineStart;
+ 
+@@ -1648,6 +1671,40 @@ void SkDraw::drawPosText(const char text[], size_t byteLength,
+         return;
+     }
+ 
++    if (paint.getTextEncoding() == SkPaint::kUTF16_TextEncoding && (byteLength & 1) == 0 &&
++        SkNeotica_MayHaveEmojiSequenceUTF16((const uint16_t*)text, (int)(byteLength >> 1))) {
++        int charCount = (int)(byteLength >> 1);
++        SkAutoSTMalloc<128, uint16_t> glyphs(charCount);
++        SkAutoSTMalloc<128, uint8_t> spans(charCount);
++        bool didMerge = false;
++        int glyphCount = 0;
++        {
++            SkAutoGlyphCache shapeCache(paint, fMatrix);
++            glyphCount = SkNeotica_ShapeUTF16(
++                shapeCache.getCache(), (const uint16_t*)text, charCount,
++                glyphs.get(), spans.get(), &didMerge);
++        }
++        if (didMerge) {
++            SkAutoSTMalloc<256, SkScalar> shapedPos(glyphCount * scalarsPerPosition);
++            SkScalar* shapedPosPtr = shapedPos.get();
++            const uint8_t* spanPtr = spans.get();
++            int charOff = 0;
++            for (int i = 0; i < glyphCount; ++i) {
++                for (int s = 0; s < scalarsPerPosition; ++s) {
++                    shapedPosPtr[i * scalarsPerPosition + s] =
++                        pos[charOff * scalarsPerPosition + s];
++                }
++                charOff += spanPtr[i];
++            }
++            SkPaint glyphPaint(paint);
++            glyphPaint.setTextEncoding(SkPaint::kGlyphID_TextEncoding);
++            this->drawPosText((const char*)glyphs.get(),
++                              (size_t)glyphCount * sizeof(uint16_t),
++                              shapedPos.get(), constY, scalarsPerPosition, glyphPaint);
++            return;
++        }
++    }
++
+     if (/*paint.isLinearText() ||*/
+         (fMatrix->getType() & SkMatrix::kPerspective_Mask)) {
+         // TODO !!!!
+diff --git a/src/core/SkGlyphCache.h b/src/core/SkGlyphCache.h
+index cc81ed6..c2521be 100644
+--- a/src/core/SkGlyphCache.h
++++ b/src/core/SkGlyphCache.h
+@@ -71,6 +71,10 @@ public:
+         to compute it for us.
+     */
+     uint16_t unicharToGlyph(SkUnichar);
++    bool matchEmojiSequence(const uint32_t* cps, int maxLen,
++                            int* outConsumedCps, uint16_t* outGlyphID) {
++        return fScalerContext->matchEmojiSequence(cps, maxLen, outConsumedCps, outGlyphID);
++    }
+     
+     /** Map the glyph to its Unicode equivalent. Unmappable glyphs map to
+         a character code of zero.
+diff --git a/src/core/SkPaint.cpp b/src/core/SkPaint.cpp
+index 3d85b8c..4be69ac 100644
+--- a/src/core/SkPaint.cpp
++++ b/src/core/SkPaint.cpp
+@@ -320,6 +320,7 @@ SkDrawLooper* SkPaint::setLooper(SkDrawLooper* looper)
+ ///////////////////////////////////////////////////////////////////////////////
+ 
+ #include "SkGlyphCache.h"
++#include "SkNeoticaColorEmoji.h"
+ #include "SkUtils.h"
+ 
+ int SkPaint::textToGlyphs(const void* textData, size_t byteLength,
+@@ -839,6 +840,33 @@ SkScalar SkPaint::measureText(const void* textData, size_t length,
+     
+     if (length > 0)
+     {
++        if (this->getTextEncoding() == kUTF16_TextEncoding && (length & 1) == 0 &&
++            SkNeotica_MayHaveEmojiSequenceUTF16((const uint16_t*)text, (int)(length >> 1))) {
++            int charCount = (int)(length >> 1);
++            SkAutoSTMalloc<128, uint16_t> glyphs(charCount);
++            bool didMerge = false;
++            int glyphCount = SkNeotica_ShapeUTF16(
++                cache, (const uint16_t*)text, charCount, glyphs.get(), NULL, &didMerge);
++            if (didMerge) {
++                SkPaint glyphPaint(*this);
++                glyphPaint.setTextEncoding(kGlyphID_TextEncoding);
++                int tempCount;
++                width = glyphPaint.measure_text(cache, (const char*)glyphs.get(),
++                                                (size_t)glyphCount * sizeof(uint16_t),
++                                                &tempCount, bounds);
++                if (scale) {
++                    width = SkScalarMul(width, scale);
++                    if (bounds) {
++                        bounds->fLeft = SkScalarMul(bounds->fLeft, scale);
++                        bounds->fTop = SkScalarMul(bounds->fTop, scale);
++                        bounds->fRight = SkScalarMul(bounds->fRight, scale);
++                        bounds->fBottom = SkScalarMul(bounds->fBottom, scale);
++                    }
++                }
++                return width;
++            }
++        }
++
+         int tempCount;
+ 
+         width = this->measure_text(cache, text, length, &tempCount, bounds);
+@@ -913,6 +941,49 @@ size_t SkPaint::breakText(const void* textD, size_t length, SkScalar maxWidth,
+     SkAutoGlyphCache    autoCache(*this, NULL);
+     SkGlyphCache*       cache = autoCache.getCache();
+ 
++    if (this->getTextEncoding() == kUTF16_TextEncoding && (length & 1) == 0 &&
++        SkNeotica_MayHaveEmojiSequenceUTF16((const uint16_t*)text, (int)(length >> 1))) {
++        int charCount = (int)(length >> 1);
++        SkAutoSTMalloc<128, uint16_t> glyphs(charCount);
++        SkAutoSTMalloc<128, uint8_t> spans(charCount);
++        bool didMerge = false;
++        int glyphCount = SkNeotica_ShapeUTF16(
++            cache, (const uint16_t*)text, charCount, glyphs.get(), spans.get(), &didMerge);
++        if (didMerge) {
++            Sk48Dot16 maxW = SkScalarToFixed(maxWidth);
++            Sk48Dot16 accW = 0;
++            size_t measuredChars = 0;
++            const uint16_t* glyphPtr = glyphs.get();
++            const uint8_t* spanPtr = spans.get();
++            if (kForward_TextBufferDirection == tbd) {
++                for (int i = 0; i < glyphCount; ++i) {
++                    SkFixed adv = cache->getGlyphIDAdvance(glyphPtr[i]).fAdvanceX;
++                    if ((accW += adv) > maxW) {
++                        accW -= adv;
++                        break;
++                    }
++                    measuredChars += spanPtr[i];
++                }
++            } else {
++                for (int i = glyphCount - 1; i >= 0; --i) {
++                    SkFixed adv = cache->getGlyphIDAdvance(glyphPtr[i]).fAdvanceX;
++                    if ((accW += adv) > maxW) {
++                        accW -= adv;
++                        break;
++                    }
++                    measuredChars += spanPtr[i];
++                }
++            }
++            if (measuredWidth) {
++                SkScalar scalarWidth = Sk48Dot16ToScalar(accW);
++                if (scale)
++                    scalarWidth = SkScalarMul(scalarWidth, scale);
++                *measuredWidth = scalarWidth;
++            }
++            return measuredChars * sizeof(uint16_t);
++        }
++    }
++
+     SkMeasureCacheProc glyphCacheProc = this->getMeasureCacheProc(tbd, false);
+     const char*      stop;
+     SkTextBufferPred pred = chooseTextBufferPred(tbd, &text, length, &stop);
+@@ -1055,6 +1126,24 @@ int SkPaint::getTextWidths(const void* textData, size_t byteLength, SkScalar wid
+ 
+     SkAutoGlyphCache    autoCache(*this, NULL);
+     SkGlyphCache*       cache = autoCache.getCache();
++
++    if (this->getTextEncoding() == kUTF16_TextEncoding && (byteLength & 1) == 0 &&
++        SkNeotica_MayHaveEmojiSequenceUTF16((const uint16_t*)textData, (int)(byteLength >> 1))) {
++        int charCount = (int)(byteLength >> 1);
++        SkAutoSTMalloc<128, uint16_t> glyphs(charCount);
++        bool didMerge = false;
++        int glyphCount = SkNeotica_ShapeUTF16(
++            cache, (const uint16_t*)textData, charCount, glyphs.get(), NULL, &didMerge);
++        if (didMerge) {
++            SkPaint glyphPaint(*this);
++            glyphPaint.setTextEncoding(kGlyphID_TextEncoding);
++            autoCache.release();
++            return glyphPaint.getTextWidths(glyphs.get(),
++                                            (size_t)glyphCount * sizeof(uint16_t),
++                                            widths, bounds);
++        }
++    }
++
+     SkMeasureCacheProc  glyphCacheProc;
+     glyphCacheProc = this->getMeasureCacheProc(kForward_TextBufferDirection,
+                                                NULL != bounds);
+@@ -1140,6 +1229,70 @@ int SkPaint::getTextWidths(const void* textData, size_t byteLength, SkScalar wid
+     return count;
+ }
+ 
++int SkPaint::getTextWidthsUTF16(const uint16_t text[], int utf16Count,
++                                SkScalar widths[]) const
++{
++    if (utf16Count <= 0) {
++        return 0;
++    }
++    SkASSERT(text != NULL);
++    if (widths == NULL) {
++        return utf16Count;
++    }
++
++    // Fast path: pure BMP text without surrogates or sequence triggers
++    bool needsShaping = false;
++    for (int i = 0; i < utf16Count; ++i) {
++        uint16_t c = text[i];
++        if ((c & 0xF800) == 0xD800 || c == 0x200D || c == 0x20E3) {
++            needsShaping = true;
++            break;
++        }
++    }
++    if (!needsShaping) {
++        SkPaint utf16Paint(*this);
++        utf16Paint.setTextEncoding(kUTF16_TextEncoding);
++        return utf16Paint.getTextWidths(text, (size_t)utf16Count * sizeof(uint16_t), widths, NULL);
++    }
++
++    SkAutoRestorePaintTextSizeAndFrame restore(this);
++    SkScalar scale = 0;
++    if (this->isLinearText()) {
++        scale = fTextSize / kCanonicalTextSizeForPaths;
++        ((SkPaint*)this)->setTextSize(SkIntToScalar(kCanonicalTextSizeForPaths));
++    }
++
++    SkAutoGlyphCache autoCache(*this, NULL);
++    SkGlyphCache* cache = autoCache.getCache();
++
++    SkAutoSTMalloc<128, uint16_t> glyphs(utf16Count);
++    SkAutoSTMalloc<128, uint8_t> spans(utf16Count);
++    bool didMerge = false;
++    int glyphCount = SkNeotica_ShapeUTF16(
++        cache, text, utf16Count, glyphs.get(), spans.get(), &didMerge);
++
++    const uint16_t* glyphPtr = glyphs.get();
++    const uint8_t* spanPtr = spans.get();
++    int outIdx = 0;
++    for (int i = 0; i < glyphCount && outIdx < utf16Count; ++i) {
++        const SkGlyph& g = cache->getGlyphIDAdvance(glyphPtr[i]);
++        SkScalar adv = SkFixedToScalar(g.fAdvanceX);
++        if (scale) {
++            adv = SkScalarMul(adv, scale);
++        }
++        int span = (int)spanPtr[i];
++        if (span < 1) span = 1;
++        widths[outIdx++] = adv;
++        for (int s = 1; s < span && outIdx < utf16Count; ++s) {
++            widths[outIdx++] = 0;
++        }
++    }
++    while (outIdx < utf16Count) {
++        widths[outIdx++] = 0;
++    }
++    return utf16Count;
++}
++
+ ////////////////////////////////////////////////////////////////////////////////////////////
+ 
+ #include "SkDraw.h"
+@@ -1313,6 +1466,7 @@ void SkScalerContext::MakeRec(const SkPaint& paint,
+     rec->fSubpixelPositioning = paint.isSubpixelText();
+     rec->fMaskFormat = SkToU8(computeMaskFormat(paint));
+     rec->fFlags = SkToU8(flags);
++    rec->fNeoticaFlags = 0;
+     rec->setHinting(computeHinting(paint));
+     if (paint.isEmbeddedBitmapText())
+         rec->fFlags |= SkScalerContext::kEmbeddedBitmapText_Flag;
+@@ -1364,6 +1518,11 @@ void SkPaint::descriptorProc(const SkMatrix* deviceMatrix,
+         entryCount += 1;
+         rec.fMaskFormat = SkMask::kA8_Format;   // force antialiasing when we do the scan conversion
+     }
++    if (pe == NULL && mf == NULL && ra == NULL && rec.fFrameWidth == 0 &&
++        SkNeotica_IsColorEmojiEnabled()) {
++        rec.fNeoticaFlags |= SkScalerContext::kColorEmoji_NeoticaFlag;
++    }
++
+     descSize += SkDescriptor::ComputeOverhead(entryCount);
+ 
+     SkAutoDescriptor    ad(descSize);
+diff --git a/src/core/SkScalerContext.cpp b/src/core/SkScalerContext.cpp
+index b149be9..99db517 100644
+--- a/src/core/SkScalerContext.cpp
++++ b/src/core/SkScalerContext.cpp
+@@ -279,6 +279,28 @@ SkUnichar SkScalerContext::glyphIDToChar(uint16_t glyphID) {
+     return 0;
+ }
+ 
++bool SkScalerContext::matchEmojiSequence(const uint32_t* cps, int maxLen,
++                                         int* outConsumedCps, uint16_t* outGlyphID) {
++    SkScalerContext* ctx = this;
++    for (;;) {
++        int consumed = 0;
++        uint16_t localGid = 0;
++        if (ctx->generateMatchSequence(cps, maxLen, &consumed, &localGid) && localGid != 0) {
++            unsigned gid = (unsigned)localGid + ctx->fBaseGlyphCount;
++            if (gid <= 0xFFFFu) {
++                *outConsumedCps = consumed;
++                *outGlyphID = SkToU16(gid);
++                return true;
++            }
++            return false;
++        }
++        ctx = ctx->getNextContext();
++        if (NULL == ctx) {
++            return false;
++        }
++    }
++}
++
+ void SkScalerContext::getAdvance(SkGlyph* glyph) {
+     // mark us as just having a valid advance
+     glyph->fMaskFormat = MASK_FORMAT_JUST_ADVANCE;
+@@ -289,6 +311,7 @@ void SkScalerContext::getAdvance(SkGlyph* glyph) {
+ }
+ 
+ void SkScalerContext::getMetrics(SkGlyph* glyph) {
++    glyph->fMaskFormat = fRec.fMaskFormat;
+     this->getGlyphContext(*glyph)->generateMetrics(glyph);
+ 
+     // for now we have separate cache entries for devkerning on and off
+@@ -344,7 +367,9 @@ void SkScalerContext::getMetrics(SkGlyph* glyph) {
+         }
+     }
+ 
+-    glyph->fMaskFormat = fRec.fMaskFormat;
++    if (glyph->fMaskFormat != SkMask::kARGB32_Format) {
++        glyph->fMaskFormat = fRec.fMaskFormat;
++    }
+ 
+     if (fMaskFilter) {
+         SkMask      src, dst;
+@@ -494,6 +519,7 @@ void SkScalerContext::getImage(const SkGlyph& origGlyph) {
+     // check to see if we should filter the alpha channel
+ 
+     if (NULL == fMaskFilter &&
++        origGlyph.fMaskFormat != SkMask::kARGB32_Format &&
+         fRec.fMaskFormat != SkMask::kBW_Format &&
+         (fRec.fFlags & (kGammaForBlack_Flag | kGammaForWhite_Flag)) != 0)
+     {
+diff --git a/src/ports/SkFontHost_FreeType.cpp b/src/ports/SkFontHost_FreeType.cpp
+index d734b8e..e8c6c7e 100644
+--- a/src/ports/SkFontHost_FreeType.cpp
++++ b/src/ports/SkFontHost_FreeType.cpp
+@@ -22,6 +22,8 @@
+ #include "SkDescriptor.h"
+ #include "SkFDot6.h"
+ #include "SkFontHost.h"
++#include "SkNeoticaColorEmoji.h"
++#include <math.h>
+ #include "SkMask.h"
+ #include "SkStream.h"
+ #include "SkString.h"
+@@ -109,6 +111,8 @@ public:
+ protected:
+     virtual unsigned generateGlyphCount() const;
+     virtual uint16_t generateCharToGlyph(SkUnichar uni);
++    virtual bool generateMatchSequence(const uint32_t* cps, int maxLen,
++                                       int* outConsumedCps, uint16_t* outLocalGlyphID);
+     virtual void generateAdvance(SkGlyph* glyph);
+     virtual void generateMetrics(SkGlyph* glyph);
+     virtual void generateImage(const SkGlyph& glyph);
+@@ -135,16 +139,20 @@ private:
+ #include "SkStream.h"
+ 
+ struct SkFaceRec {
+-    SkFaceRec*      fNext;
+-    FT_Face         fFace;
+-    FT_StreamRec    fFTStream;
+-    SkStream*       fSkStream;
+-    uint32_t        fRefCnt;
+-    uint32_t        fFontID;
++    SkFaceRec*          fNext;
++    FT_Face             fFace;
++    FT_StreamRec        fFTStream;
++    SkStream*           fSkStream;
++    uint32_t            fRefCnt;
++    uint32_t            fFontID;
++    SkNeoticaEmojiFace* fNeoticaEmoji;
+ 
+     // assumes ownership of the stream, will call unref() when its done
+     SkFaceRec(SkStream* strm, uint32_t fontID);
+     ~SkFaceRec() {
++        if (fNeoticaEmoji) {
++            SkDELETE(fNeoticaEmoji);
++        }
+         fSkStream->unref();
+     }
+ };
+@@ -181,7 +189,7 @@ extern "C" {
+ }
+ 
+ SkFaceRec::SkFaceRec(SkStream* strm, uint32_t fontID)
+-        : fSkStream(strm), fFontID(fontID) {
++        : fSkStream(strm), fFontID(fontID), fNeoticaEmoji(NULL) {
+ //    SkDEBUGF(("SkFaceRec: opening %s (%p)\n", key.c_str(), strm));
+ 
+     sk_bzero(&fFTStream, sizeof(fFTStream));
+@@ -235,6 +243,7 @@ static SkFaceRec* ref_ft_face(uint32_t fontID) {
+         return 0;
+     } else {
+         SkASSERT(rec->fFace);
++        rec->fNeoticaEmoji = SkNeoticaEmojiFace::Create(rec->fFace);
+         //fprintf(stderr, "Opened font '%s'\n", filename.c_str());
+         rec->fNext = gFaceRecHead;
+         gFaceRecHead = rec;
+@@ -479,6 +488,15 @@ uint16_t SkScalerContext_FreeType::generateCharToGlyph(SkUnichar uni) {
+     return SkToU16(FT_Get_Char_Index( fFace, uni ));
+ }
+ 
++bool SkScalerContext_FreeType::generateMatchSequence(const uint32_t* cps, int maxLen,
++                                                     int* outConsumedCps,
++                                                     uint16_t* outLocalGlyphID) {
++    if (!fFaceRec || !fFaceRec->fNeoticaEmoji || !fFaceRec->fNeoticaEmoji->hasSequences()) {
++        return false;
++    }
++    return fFaceRec->fNeoticaEmoji->matchSequence(cps, maxLen, outConsumedCps, outLocalGlyphID);
++}
++
+ SkUnichar SkScalerContext_FreeType::generateGlyphToChar(uint16_t glyph) {
+     // iterate through each cmap entry, looking for matching glyph indices
+     FT_UInt glyphIndex;
+@@ -553,6 +571,43 @@ void SkScalerContext_FreeType::generateMetrics(SkGlyph* glyph) {
+         goto ERROR;
+     }
+ 
++    if ((fRec.fNeoticaFlags & kColorEmoji_NeoticaFlag) != 0 &&
++        fFaceRec && fFaceRec->fNeoticaEmoji &&
++        fFaceRec->fNeoticaEmoji->hasColorBitmaps() &&
++        fMatrix22.xy == 0 && fMatrix22.yx == 0 &&
++        fMatrix22.xx > 0 && fMatrix22.yy > 0) {
++        uint16_t localGid = glyph->getGlyphID(fBaseGlyphCount);
++        int srcW = 0, srcH = 0, bx = 0, by = 0, srcAdv = 0, ppemX = 0, ppemY = 0;
++        if (fFaceRec->fNeoticaEmoji->getColorGlyphMetrics(
++                localGid, &srcW, &srcH, &bx, &by, &srcAdv, &ppemX, &ppemY) &&
++            ppemX > 0 && ppemY > 0) {
++            float sx = ((float)fScaleX / 65536.0f) / (float)ppemX;
++            float sy = ((float)fScaleY / 65536.0f) / (float)ppemY;
++            int dstW = (int)floorf((float)srcW * sx + 0.5f);
++            int dstH = (int)floorf((float)srcH * sy + 0.5f);
++            if (dstW >= 1 && dstH >= 1 && dstW <= 160 && dstH <= 160) {
++                glyph->fWidth      = SkToU16(dstW);
++                glyph->fHeight     = SkToU16(dstH);
++                glyph->fLeft       = SkToS16((int)floorf((float)bx * sx + 0.5f));
++                glyph->fTop        = -SkToS16((int)floorf((float)by * sy + 0.5f));
++                glyph->fMaskFormat = SkMask::kARGB32_Format;
++                FT_Fixed advX = 0;
++#ifdef FT_ADVANCES_H
++                if (FT_Get_Advance(fFace, localGid,
++                                   fLoadGlyphFlags | FT_ADVANCE_FLAG_FAST_ONLY,
++                                   &advX) == 0) {
++                    glyph->fAdvanceX = advX;
++                } else
++#endif
++                {
++                    glyph->fAdvanceX = (SkFixed)(((int64_t)srcAdv * (int64_t)fScaleX + (ppemX >> 1)) / ppemX);
++                }
++                glyph->fAdvanceY = 0;
++                return;
++            }
++        }
++    }
++
+     err = FT_Load_Glyph( fFace, glyph->getGlyphID(fBaseGlyphCount), fLoadGlyphFlags );
+     if (err != 0) {
+         SkDEBUGF(("SkScalerContext_FreeType::generateMetrics(%x): FT_Load_Glyph(glyph:%d flags:%d) returned 0x%x\n",
+@@ -635,6 +690,23 @@ using namespace skia_freetype_support;
+ void SkScalerContext_FreeType::generateImage(const SkGlyph& glyph) {
+     SkAutoMutexAcquire  ac(gFTMutex);
+ 
++    if (glyph.fMaskFormat == SkMask::kARGB32_Format) {
++        if (NULL == glyph.fImage) {
++            return;
++        }
++        if (fFaceRec && fFaceRec->fNeoticaEmoji &&
++            fFaceRec->fNeoticaEmoji->renderColorGlyph(
++                glyph.getGlyphID(fBaseGlyphCount),
++                glyph.fWidth,
++                glyph.fHeight,
++                (uint32_t*)glyph.fImage,
++                glyph.rowBytes())) {
++            return;
++        }
++        memset(glyph.fImage, 0, glyph.rowBytes() * glyph.fHeight);
++        return;
++    }
++
+     FT_Error    err;
+ 
+     if (this->setupSize()) {
+diff --git a/src/ports/SkFontHost_android.cpp b/src/ports/SkFontHost_android.cpp
+index 0a81e13..1f4f85e 100644
+--- a/src/ports/SkFontHost_android.cpp
++++ b/src/ports/SkFontHost_android.cpp
+@@ -25,7 +25,7 @@
+ #include "SkTSearch.h"
+ #include <stdio.h>
+ 
+-#define FONT_CACHE_MEMORY_BUDGET    (768 * 1024)
++#define FONT_CACHE_MEMORY_BUDGET    (1536 * 1024)
+ 
+ #ifndef SK_FONT_FILE_PREFIX
+     #define SK_FONT_FILE_PREFIX          "/fonts/"
