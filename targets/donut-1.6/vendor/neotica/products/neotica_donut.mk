@@ -36,10 +36,10 @@ PRODUCT_COPY_FILES += \
     vendor/neotica/prebuilt/NeoticaSetup.apk:system/app/NeoticaSetup.apk \
     vendor/neotica/prebuilt/NeoticaKeyboard.apk:system/app/NeoticaKeyboard.apk
 
-# Modern Unicode, monochrome Emoji 17.0 & FH-LTR fallback fonts (installed by NeoticaUI)
+# Modern Unicode, dual-mode Color/Mono Emoji 18.0 (NeoticaEmoji) & FH-LTR fallback fonts
 PRODUCT_COPY_FILES += \
+    vendor/neotica/fonts/NeoticaEmoji.ttf:system/fonts/NeoticaEmoji.ttf \
     vendor/neotica/fonts/NotoSansFallback-Regular.ttf:system/fonts/NotoSansFallback-Regular.ttf \
-    vendor/neotica/fonts/OpenMoji-Black.ttf:system/fonts/OpenMoji-Black.ttf \
     vendor/neotica/fonts/NotoSansSymbols-Regular.ttf:system/fonts/NotoSansSymbols-Regular.ttf \
     vendor/neotica/fonts/NotoSansSymbols2-Regular.ttf:system/fonts/NotoSansSymbols2-Regular.ttf \
     vendor/neotica/fonts/FHLTR-Regular.ttf:system/fonts/FHLTR-Regular.ttf
@@ -79,5 +79,8 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.neotica.os=NeoticaOS \
     ro.neotica.codename=Donut \
     ro.neotica.maintainer=Neotica \
+    ro.neotica.color_emoji=1 \
+    ro.neotica.emoji_sequences=1 \
+    persist.neotica.emoji_style=color \
     persist.sys.language=en \
     persist.sys.country=US

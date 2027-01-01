@@ -1,0 +1,84 @@
+diff --git a/res/xml/sound_and_display_settings.xml b/res/xml/sound_and_display_settings.xml
+index 639204a..6556f25 100644
+--- a/res/xml/sound_and_display_settings.xml
++++ b/res/xml/sound_and_display_settings.xml
+@@ -130,6 +130,13 @@
+                 android:persistent="false"
+                 android:entries="@array/screen_timeout_entries"
+                 android:entryValues="@array/screen_timeout_values" />
++
++        <CheckBoxPreference
++                android:key="neotica_color_emoji"
++                android:title="@string/neotica_color_emoji_title"
++                android:summaryOn="@string/neotica_color_emoji_summary_on"
++                android:summaryOff="@string/neotica_color_emoji_summary_off"
++                android:persistent="false" />
+     </PreferenceCategory>
+ 
+ </PreferenceScreen>   
+diff --git a/src/com/android/settings/SoundAndDisplaySettings.java b/src/com/android/settings/SoundAndDisplaySettings.java
+index 4417f24..0e53ce8 100644
+--- a/src/com/android/settings/SoundAndDisplaySettings.java
++++ b/src/com/android/settings/SoundAndDisplaySettings.java
+@@ -29,6 +29,7 @@ import android.os.Bundle;
+ import android.os.IMountService;
+ import android.os.RemoteException;
+ import android.os.ServiceManager;
++import android.os.SystemProperties;
+ import android.preference.ListPreference;
+ import android.preference.Preference;
+ import android.preference.PreferenceActivity;
+@@ -73,8 +74,13 @@ public class SoundAndDisplaySettings extends PreferenceActivity implements
+     private CheckBoxPreference mVibrate;
+     private CheckBoxPreference mDtmfTone;
+     private CheckBoxPreference mSoundEffects;
++    private static final String KEY_NEOTICA_COLOR_EMOJI = "neotica_color_emoji";
++    private static final String SETTING_NEOTICA_EMOJI_STYLE = "neotica_emoji_style";
++    private static final String PROP_NEOTICA_EMOJI_STYLE = "persist.neotica.emoji_style";
++
+     private CheckBoxPreference mAnimations;
+     private CheckBoxPreference mAccelerometer;
++    private CheckBoxPreference mColorEmoji;
+     private float[] mAnimationScales;
+     
+     private AudioManager mAudioManager;
+@@ -122,6 +128,10 @@ public class SoundAndDisplaySettings extends PreferenceActivity implements
+         mAnimations.setPersistent(false);
+         mAccelerometer = (CheckBoxPreference) findPreference(KEY_ACCELEROMETER);
+         mAccelerometer.setPersistent(false);
++        mColorEmoji = (CheckBoxPreference) findPreference(KEY_NEOTICA_COLOR_EMOJI);
++        if (mColorEmoji != null) {
++            mColorEmoji.setPersistent(false);
++        }
+         
+         ListPreference screenTimeoutPreference =
+             (ListPreference) findPreference(KEY_SCREEN_TIMEOUT);
+@@ -208,6 +218,13 @@ public class SoundAndDisplaySettings extends PreferenceActivity implements
+         mAccelerometer.setChecked(Settings.System.getInt(
+                 getContentResolver(), 
+                 Settings.System.ACCELEROMETER_ROTATION, 0) != 0);
++        if (mColorEmoji != null) {
++            String style = Settings.System.getString(getContentResolver(), SETTING_NEOTICA_EMOJI_STYLE);
++            if (style == null || style.length() == 0) {
++                style = SystemProperties.get(PROP_NEOTICA_EMOJI_STYLE, "color");
++            }
++            mColorEmoji.setChecked(!"mono".equalsIgnoreCase(style.trim()));
++        }
+     }
+ 
+     private void setRingerMode(boolean silent, boolean vibrate) {
+@@ -263,6 +280,14 @@ public class SoundAndDisplaySettings extends PreferenceActivity implements
+             Settings.System.putInt(getContentResolver(),
+                     Settings.System.ACCELEROMETER_ROTATION,
+                     mAccelerometer.isChecked() ? 1 : 0);
++        } else if (preference == mColorEmoji) {
++            String style = mColorEmoji.isChecked() ? "color" : "mono";
++            Settings.System.putString(getContentResolver(), SETTING_NEOTICA_EMOJI_STYLE, style);
++            try {
++                SystemProperties.set(PROP_NEOTICA_EMOJI_STYLE, style);
++            } catch (Throwable t) {
++            }
++            getListView().invalidateViews();
+         }
+         return true;
+     }

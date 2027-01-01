@@ -1,0 +1,12 @@
+diff --git a/services/java/com/android/server/status/StatusBarService.java b/services/java/com/android/server/status/StatusBarService.java
+index e18b2f8..9633506 100644
+--- a/services/java/com/android/server/status/StatusBarService.java
++++ b/services/java/com/android/server/status/StatusBarService.java
+@@ -352,6 +352,7 @@ public class StatusBarService extends IStatusBar.Stub
+         if (mQuickToggles != null) {
+             mQuickToggles.systemReady();
+         }
++        NeoticaEmojiStyleObserver.register(mContext);
+     }
+     
+     // ================================================================================

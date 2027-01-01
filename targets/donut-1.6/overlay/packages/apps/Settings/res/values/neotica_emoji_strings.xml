@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="neotica_color_emoji_title">Color emoji</string>
+    <string name="neotica_color_emoji_summary_on">Full-color Emoji 18.0 artwork &#x1F600;&#x1F1EE;&#x1F1E9;&#x1F525;</string>
+    <string name="neotica_color_emoji_summary_off">Classic monochrome outline emoji &#x1F600;&#x1F1EE;&#x1F1E9;&#x1F525;</string>
+</resources>
