@@ -14,10 +14,10 @@ Build order (`scripts/build-firmware.sh <target>`):
 1. `scripts/sync-aosp.py` — shallow-syncs upstream AOSP manifest (`android-1.6_r2_` / `android-2.2.3_r2.1`).
 2. `scripts/apply-neotica.sh` —
    - Applies every `*.patch` under `targets/<target>/patches/<aosp-repo-relpath>/` in **sorted filename order** via `git -C <repo> apply` (idempotent; skips already-applied patches via `git apply --reverse --check`).
-   - Copies `targets/<target>/overlay/` recursively over the AOSP tree (`cp -R`) — target-specific recolored stock PNGs/9-patches, layouts, and `cacerts.bks`.
+   - Copies shared `targets/common/overlay/` (e.g., `SkNeoticaColorEmoji.{h,cpp}`) followed by target-specific `targets/<target>/overlay/` recursively over the AOSP tree (`cp -R`) — target-specific recolored stock PNGs/9-patches and layouts.
    - Installs `targets/<target>/vendor/neotica/` into `<aosp>/vendor/neotica`.
-3. `scripts/fetch-neotica-ui.sh` — fetches the pinned revision of **`neotica-systems/NeoticaUI`** (`NEOTICA_UI_REPO`, `NEOTICA_UI_REF`, `NEOTICA_UI_COMMIT` in `target.env`, or local `NEOTICA_UI_DIR` override) and runs its `scripts/install-aosp.sh <target> <aosp_dir>` to install shared OS-level UI components (`NeoticaUnlockSlider`, `NeoticaQuickToggles`, lockscreen/QS drawables & strings, boot animation textures, Browser/Settings icons, wallpaper, and static Unicode & Emoji 17.0 fallback TTFs).
-4. `scripts/fetch-prebuilt-apps.sh` — downloads & SHA-256 verifies prebuilt APKs pinned in `targets/<target>/target.env` (`HoloMarket`, `Neoverse`, `NeoticaSetup`).
+3. `scripts/fetch-neotica-ui.sh` — fetches the pinned revision of **`neotica-systems/NeoticaUI`** (`NEOTICA_UI_REPO`, `NEOTICA_UI_REF`, `NEOTICA_UI_COMMIT` in `target.env`, or local `NEOTICA_UI_DIR` override) and runs its `scripts/install-aosp.sh <target> <aosp_dir>` to install shared OS-level UI components (`NeoticaUnlockSlider`, `NeoticaQuickToggles`, `NeoticaEmojiStyleObserver`, lockscreen/QS/Settings drawables & strings, boot animation textures, Browser/Settings icons, wallpaper, and static Unicode & Emoji fallback TTFs).
+4. `scripts/fetch-prebuilt-apps.sh` — downloads & SHA-256 verifies prebuilt artifacts pinned in `targets/<target>/target.env` (`HoloMarket`, `Neoverse`, `NeoticaSetup`, `NeoticaKeyboard`, `NeoticaEmoji.ttf`, `NeoticaCore` Rust staticlib + header, and `NeoticaCerts` BKS-v1 + NCER DER root CA bundles).
 5. Docker build (`toolchains/aosp-legacy-ubuntu1404/Dockerfile`, Ubuntu 14.04 + GCC 4.4 + OpenJDK 6 + GNU Make 3.81) compiles `neotica_donut-eng` or `neotica_froyo-eng`.
 6. `scripts/pack-firmware.sh` — validates YAFFS2/ramdisk alignment, `build.prop` branding, preinstalled APKs, BKS-v1 `cacerts.bks`, absence of stripped SDK clutter (`ApiDemos`, `Development`, `CustomLocale`, `GestureBuilder`), device-only search (`GlobalSearch.apk` on Donut / `QuickSearchBox.apk` on Froyo present, `GoogleSearch.apk` absent), and modern Unicode & Emoji fallback TTFs in `/system/fonts/`.
 
@@ -54,7 +54,7 @@ Build order (`scripts/build-firmware.sh <target>`):
 
 Generated binary assets live in `targets/donut-1.6/overlay/` and are reproducible via Python scripts (requires `Pillow`):
 - `scripts/generate-boot-assets.py` — power-of-two OpenGL ES 1.0 boot animation PNGs.
-- `scripts/generate-cacerts-bks.py` — Android 1.6-compatible **BKS-v1** modern RSA root CA bundle.
+- Root CA trust stores (`cacerts.bks` BKS-v1 + `cacerts-neotica-der.bin` NCER v1 DER) are built automatically by **`neotica-systems/NeoticaCerts`** and fetched/SHA-256 verified at build time by `scripts/fetch-prebuilt-apps.sh`.
 - `scripts/generate-systemui-assets.py --aosp <pristine-aosp-tree>` — status bar, notification shade, Quick Toggles monochrome icons, lockscreen emblem/wordmark, pattern-unlock retints, Launcher search widget, and custom Browser & Settings icons.
   - **Important:** Pass a **pristine** `android-1.6_r2` tree to `--aosp` (before `overlay/` is copied over it), because it recolors stock AOSP `.png` and `.9.png` assets while preserving 9-patch 1px control borders.
 
