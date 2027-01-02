@@ -15,6 +15,8 @@ set -euo pipefail
 #   NEOTICASETUP_APK_PATH     Path to a local NeoticaSetup APK
 #   NEOTICAKEYBOARD_APK_PATH  Path to a local NeoticaKeyboard APK
 #   NEOTICAEMOJI_TTF_PATH     Path to a local NeoticaEmoji TTF font
+#   NEOTICACORE_LIB_PATH      Path to a local libneotica_core ARMv5TE staticlib (.a)
+#   NEOTICACORE_HDR_PATH      Path to a local neotica_core.h C99 header
 
 TARGET="${1:?Usage: fetch-prebuilt-apps.sh <target> <aosp_dir>}"
 AOSP_DIR="${2:?Usage: fetch-prebuilt-apps.sh <target> <aosp_dir>}"
@@ -193,3 +195,81 @@ fetch_prebuilt_font \
     "${NEOTICAEMOJI_TTF_URL:-}" \
     "${NEOTICAEMOJI_TTF_SHA256:-}" \
     "${NEOTICAEMOJI_TTF_PATH:-}"
+
+fetch_prebuilt_file() {
+    local label="$1"
+    local cache_name="$2"
+    local dest_path="$3"
+    local url="$4"
+    local expected_sha="$5"
+    local local_override="$6"
+
+    if [ -z "$url" ] && [ -z "$local_override" ]; then
+        return 0
+    fi
+
+    mkdir -p "$(dirname "$dest_path")" "$CACHE_DIR"
+
+    if [ -n "$local_override" ]; then
+        if [ ! -f "$local_override" ]; then
+            echo "ERROR: Local override for ${label} not found: $local_override" >&2
+            exit 1
+        fi
+        echo "=== Staging local ${label} from $local_override ==="
+        cp "$local_override" "$dest_path"
+    else
+        local cached_file="$CACHE_DIR/${cache_name}"
+        local need_download=1
+        if [ -f "$cached_file" ] && [ -n "$expected_sha" ]; then
+            local actual_sha
+            actual_sha="$(sha256sum "$cached_file" | awk '{print $1}')"
+            if [ "$actual_sha" = "$expected_sha" ]; then
+                echo "=== Using cached ${label} (SHA-256 verified) ==="
+                need_download=0
+            else
+                echo "WARN: Cached ${label} checksum mismatch; re-downloading..." >&2
+                rm -f "$cached_file"
+            fi
+        fi
+
+        if [ "$need_download" = "1" ]; then
+            echo "=== Downloading ${label} from $url ==="
+            local tmp_file="${cached_file}.tmp"
+            rm -f "$tmp_file"
+            curl -fSL --retry 4 --retry-delay 2 -o "$tmp_file" "$url"
+            if [ -n "$expected_sha" ]; then
+                local actual_sha
+                actual_sha="$(sha256sum "$tmp_file" | awk '{print $1}')"
+                if [ "$actual_sha" != "$expected_sha" ]; then
+                    rm -f "$tmp_file"
+                    echo "ERROR: ${label} SHA-256 mismatch!" >&2
+                    echo "  expected: $expected_sha" >&2
+                    echo "  actual:   $actual_sha" >&2
+                    exit 1
+                fi
+                echo "Verified ${label} SHA-256: $actual_sha"
+            fi
+            mv "$tmp_file" "$cached_file"
+        fi
+        cp "$cached_file" "$dest_path"
+    fi
+
+    chmod 0644 "$dest_path"
+    ls -lh "$dest_path"
+}
+
+fetch_prebuilt_file \
+    "NeoticaCore ${NEOTICACORE_VERSION:-} staticlib" \
+    "libneotica_core-armv5te-${NEOTICACORE_VERSION:-latest}.a" \
+    "$AOSP_DIR/vendor/neotica/core/libneotica_core.a" \
+    "${NEOTICACORE_LIB_URL:-}" \
+    "${NEOTICACORE_LIB_SHA256:-}" \
+    "${NEOTICACORE_LIB_PATH:-}"
+
+fetch_prebuilt_file \
+    "NeoticaCore ${NEOTICACORE_VERSION:-} header" \
+    "neotica_core-${NEOTICACORE_VERSION:-latest}.h" \
+    "$AOSP_DIR/vendor/neotica/core/include/neotica_core.h" \
+    "${NEOTICACORE_HDR_URL:-}" \
+    "${NEOTICACORE_HDR_SHA256:-}" \
+    "${NEOTICACORE_HDR_PATH:-}"
