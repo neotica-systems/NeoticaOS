@@ -1,0 +1,32 @@
+diff --git a/libcore/security/src/main/java/java/security/security.properties b/libcore/security/src/main/java/java/security/security.properties
+index cc16be7..2aaf99d 100644
+--- a/libcore/security/src/main/java/java/security/security.properties
++++ b/libcore/security/src/main/java/java/security/security.properties
+@@ -21,12 +21,14 @@
+ # Providers
+ # See also: J2SE doc. "How to Implement a Provider for the JavaTM Cryptography Architecture"
+ #
++# NeoticaOS Rust TLS 1.3 provider
++security.provider.1=id.neotica.tls.NeoticaTlsProvider
+ # Harmony providers
+-security.provider.1=org.apache.harmony.security.provider.cert.DRLCertFactory
+-security.provider.2=org.apache.harmony.security.provider.crypto.CryptoProvider
+-security.provider.3=org.apache.harmony.xnet.provider.jsse.JSSEProvider
++security.provider.2=org.apache.harmony.security.provider.cert.DRLCertFactory
++security.provider.3=org.apache.harmony.security.provider.crypto.CryptoProvider
++security.provider.4=org.apache.harmony.xnet.provider.jsse.JSSEProvider
+ # Other Open Source providers
+-security.provider.4=org.bouncycastle.jce.provider.BouncyCastleProvider
++security.provider.5=org.bouncycastle.jce.provider.BouncyCastleProvider
+ 
+ #
+ # Class to instantiate as a default Configuration implementation
+@@ -86,7 +88,7 @@ jgss.spi.manager=
+ # javax/net/ssl/SSLServerSocketFactory.html#getDefault()
+ 
+ # BEGIN android-removed
+-ssl.SocketFactory.provider=org.apache.harmony.xnet.provider.jsse.OpenSSLSocketFactoryImpl
++ssl.SocketFactory.provider=id.neotica.tls.NeoticaSslSocketFactory
+ # END android-removed
+ 
+ # BEGIN android-added
