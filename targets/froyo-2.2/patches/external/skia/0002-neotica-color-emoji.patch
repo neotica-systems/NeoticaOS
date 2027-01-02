@@ -1,5 +1,5 @@
 diff --git a/Android.mk b/Android.mk
-index a63a0f1..1d20e14 100644
+index a63a0f1..5dc8d23 100644
 --- a/Android.mk
 +++ b/Android.mk
 @@ -88,6 +88,7 @@ LOCAL_SRC_FILES:= \
@@ -10,6 +10,22 @@ index a63a0f1..1d20e14 100644
  	src/ports/SkFontHost_tables.cpp \
  	src/ports/SkGlobals_global.cpp \
  	src/ports/SkImageRef_ashmem.cpp \
+@@ -212,6 +213,7 @@ LOCAL_C_INCLUDES += \
+ 	external/freetype/include \
+ 	external/zlib \
+ 	external/libpng \
++	vendor/neotica/core/include \
+ 	external/giflib \
+ 	external/jpeg \
+     frameworks/opt/emoji
+@@ -220,6 +222,7 @@ ifeq ($(NO_FALLBACK_FONT),true)
+ 	LOCAL_CFLAGS += -DNO_FALLBACK_FONT
+ endif
+ 
++LOCAL_LDFLAGS += vendor/neotica/core/libneotica_core.a
+ LOCAL_LDLIBS += -lpthread
+ 
+ LOCAL_MODULE:= libskia
 diff --git a/include/core/SkMask.h b/include/core/SkMask.h
 index 608010d..8271ddd 100644
 --- a/include/core/SkMask.h
