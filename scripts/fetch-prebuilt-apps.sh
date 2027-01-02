@@ -17,6 +17,8 @@ set -euo pipefail
 #   NEOTICAEMOJI_TTF_PATH     Path to a local NeoticaEmoji TTF font
 #   NEOTICACORE_LIB_PATH      Path to a local libneotica_core ARMv5TE staticlib (.a)
 #   NEOTICACORE_HDR_PATH      Path to a local neotica_core.h C99 header
+#   NEOTICACERTS_BKS_PATH     Path to a local BKS-v1 cacerts.bks bundle
+#   NEOTICACERTS_DER_PATH     Path to a local NCER v1 DER root bundle (.bin)
 
 TARGET="${1:?Usage: fetch-prebuilt-apps.sh <target> <aosp_dir>}"
 AOSP_DIR="${2:?Usage: fetch-prebuilt-apps.sh <target> <aosp_dir>}"
@@ -273,3 +275,19 @@ fetch_prebuilt_file \
     "${NEOTICACORE_HDR_URL:-}" \
     "${NEOTICACORE_HDR_SHA256:-}" \
     "${NEOTICACORE_HDR_PATH:-}"
+
+fetch_prebuilt_file \
+    "NeoticaCerts ${NEOTICACERTS_VERSION:-} BKS-v1 trust store" \
+    "cacerts-bks-v1-${NEOTICACERTS_VERSION:-latest}.bks" \
+    "$AOSP_DIR/dalvik/libcore/security/src/main/files/cacerts.bks" \
+    "${NEOTICACERTS_BKS_URL:-}" \
+    "${NEOTICACERTS_BKS_SHA256:-}" \
+    "${NEOTICACERTS_BKS_PATH:-}"
+
+fetch_prebuilt_file \
+    "NeoticaCerts ${NEOTICACERTS_VERSION:-} NCER DER trust store" \
+    "cacerts-neotica-der-${NEOTICACERTS_VERSION:-latest}.bin" \
+    "$AOSP_DIR/vendor/neotica/certs/cacerts-neotica-der.bin" \
+    "${NEOTICACERTS_DER_URL:-}" \
+    "${NEOTICACERTS_DER_SHA256:-}" \
+    "${NEOTICACERTS_DER_PATH:-}"

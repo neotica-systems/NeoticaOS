@@ -55,6 +55,12 @@ else
     echo "  [info] No patches directory for $TARGET"
 fi
 
+COMMON_OVERLAY_SRC="$ROOT/targets/common/overlay"
+if [ -d "$COMMON_OVERLAY_SRC" ]; then
+    echo "=== Installing shared NeoticaOS common overlay ==="
+    cp -R "$COMMON_OVERLAY_SRC"/. "$AOSP_DIR/"
+fi
+
 if [ -d "$OVERLAY_SRC" ]; then
     echo "=== Installing binary asset overlay ($TARGET) ==="
     cp -R "$OVERLAY_SRC"/. "$AOSP_DIR/"
