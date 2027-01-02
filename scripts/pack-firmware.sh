@@ -153,6 +153,31 @@ print(f"Verified /system/etc/security/cacerts.bks (BKS-v1, {len(data)} bytes)")
 ' "$PRODUCT_OUT/system/etc/security/cacerts.bks"
 fi
 
+# Verify Rust TLS 1.3 JNI library, NCER v1 root CA bundle, and build.prop flag
+if [ -n "${NEOTICA_TLS_REPO:-}" ] || [ -n "${NEOTICA_TLS_DIR:-}" ]; then
+    TLS_SO="$PRODUCT_OUT/system/lib/libneotica_tls.so"
+    if [ ! -s "$TLS_SO" ]; then
+        echo "ERROR: Expected Rust TLS 1.3 JNI library missing at $TLS_SO" >&2
+        exit 1
+    fi
+    NCER_BIN="$PRODUCT_OUT/system/etc/security/cacerts-neotica-der.bin"
+    if [ ! -s "$NCER_BIN" ]; then
+        echo "ERROR: Expected NCER v1 root CA bundle missing at $NCER_BIN" >&2
+        exit 1
+    fi
+    python3 -c '
+import struct, sys
+elf = open(sys.argv[1], "rb").read(20)
+assert elf[:4] == b"\x7fELF" and elf[4] == 1 and struct.unpack_from("<H", elf, 18)[0] == 40, "libneotica_tls.so is not a 32-bit ARM ELF"
+ncer = open(sys.argv[2], "rb").read()
+assert ncer[:4] == b"NCER", "Invalid NCER magic"
+ver, count = struct.unpack_from(">II", ncer, 4)
+assert ver == 1 and count >= 50, f"Invalid NCER v1 bundle (ver={ver}, count={count})"
+print(f"Verified /system/lib/libneotica_tls.so (ARM ELF) and /system/etc/security/cacerts-neotica-der.bin (NCER v1, {count} roots, {len(ncer)} bytes)")
+' "$TLS_SO" "$NCER_BIN"
+    grep -q "^ro.neotica.tls13=1$" "$BUILD_PROP_SRC"
+fi
+
 # Verify SDK test clutter was stripped
 for stripped_apk in ApiDemos.apk Development.apk CustomLocale.apk GestureBuilder.apk; do
     if [ -f "$PRODUCT_OUT/system/app/$stripped_apk" ]; then

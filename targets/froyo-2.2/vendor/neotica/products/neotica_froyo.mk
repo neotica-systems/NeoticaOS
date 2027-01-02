@@ -22,6 +22,7 @@ PRODUCT_PACKAGES += \
     Fallback \
     Gallery \
     Launcher2 \
+    libneotica_tls \
     LiveWallpapersPicker \
     Music \
     Mms \
@@ -29,9 +30,10 @@ PRODUCT_PACKAGES += \
     Settings \
     sqlite3
 
-# Goldfish SD card volume config (goldfish_mmc.0 -> /mnt/sdcard) + UI/camera sounds
+# Goldfish SD card volume config (goldfish_mmc.0 -> /mnt/sdcard), UI/camera sounds & NCER v1 trust store
 PRODUCT_COPY_FILES += \
     system/core/rootdir/etc/vold.fstab:system/etc/vold.fstab \
+    vendor/neotica/certs/cacerts-neotica-der.bin:system/etc/security/cacerts-neotica-der.bin \
     frameworks/base/data/sounds/effects/camera_click.ogg:system/media/audio/ui/camera_click.ogg \
     frameworks/base/data/sounds/effects/VideoRecord.ogg:system/media/audio/ui/VideoRecord.ogg \
     frameworks/base/data/etc/android.hardware.camera.autofocus.xml:system/etc/permissions/android.hardware.camera.autofocus.xml
@@ -91,6 +93,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.neotica.maintainer=Neotica \
     ro.neotica.color_emoji=1 \
     ro.neotica.emoji_sequences=1 \
+    ro.neotica.tls13=1 \
     persist.neotica.emoji_style=color \
     persist.sys.language=en \
     persist.sys.country=US

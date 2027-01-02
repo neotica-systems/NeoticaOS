@@ -20,14 +20,16 @@ PRODUCT_PACKAGES += \
     Fallback \
     GlobalSearch \
     Launcher \
+    libneotica_tls \
     Music \
     Mms \
     Settings \
     sqlite3
 
-# Goldfish SD card volume config (goldfish_mmc.0 -> /sdcard)
+# Goldfish SD card volume config (goldfish_mmc.0 -> /sdcard) + NCER v1 DER trust store
 PRODUCT_COPY_FILES += \
-    development/data/etc/vold.conf:system/etc/vold.conf
+    development/data/etc/vold.conf:system/etc/vold.conf \
+    vendor/neotica/certs/cacerts-neotica-der.bin:system/etc/security/cacerts-neotica-der.bin
 
 # Pre-installed Neotica ecosystem apps (staged by scripts/fetch-prebuilt-apps.sh)
 PRODUCT_COPY_FILES += \
@@ -81,6 +83,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.neotica.maintainer=Neotica \
     ro.neotica.color_emoji=1 \
     ro.neotica.emoji_sequences=1 \
+    ro.neotica.tls13=1 \
     persist.neotica.emoji_style=color \
     persist.sys.language=en \
     persist.sys.country=US

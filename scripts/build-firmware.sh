@@ -91,6 +91,7 @@ python3 "$ROOT/scripts/sync-aosp.py" "$AOSP_DIR" \
 
 "$ROOT/scripts/apply-neotica.sh" "$TARGET_ID" "$AOSP_DIR"
 "$ROOT/scripts/fetch-neotica-ui.sh" "$TARGET_ID" "$AOSP_DIR"
+"$ROOT/scripts/fetch-neotica-tls.sh" "$TARGET_ID" "$AOSP_DIR"
 "$ROOT/scripts/fetch-prebuilt-apps.sh" "$TARGET_ID" "$AOSP_DIR"
 
 HOST_UID="$(id -u)"
