@@ -39,7 +39,9 @@ if [ -n "${NEOTICA_TLS_DIR:-}" ]; then
     TLS_DIR="$NEOTICA_TLS_DIR"
 else
     REF="${NEOTICA_TLS_REF:-main}"
-    CACHE_DIR="$AOSP_DIR/.neotica-tls/${REF}"
+    # Keep the clone cache OUTSIDE $AOSP_DIR so AOSP's findleaves scan does not
+    # pick up the raw jni/Android.mk alongside the installed vendor/neotica/tls/Android.mk.
+    CACHE_DIR="${AOSP_DIR%/}.neotica-tls/${REF}"
     NEED_CLONE=1
 
     if [ -d "$CACHE_DIR/.git" ]; then
